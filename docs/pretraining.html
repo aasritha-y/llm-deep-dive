@@ -6,35 +6,65 @@
 <title>Pretraining | LLM Deep Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters"><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a><a href="pretraining.html" style="--c:var(--red)" aria-current="page"><i></i>Pretraining</a><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></nav></header>
-<div class="hero pad" style="--c:var(--red)">
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
 <h1>Pretraining in brief</h1>
 <p class="lede">The base model is trained to predict the next token over trillions of tokens of web text. This page covers just enough of it to make post-training make sense.</p>
-<div class="stagebar"><i></i>Stage 1: pretraining</div>
-</div>
-<main class="pad"><div class="line" style="--c:var(--red)">
+<p class="meta">Stage 1: pretraining. Chapter 2 of 9, about 4 min read.</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)" aria-current="page"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#data-a-filtered-slice-of-the-internet">Data: a filtered slice of the internet</a></li><li><a href="#tokens-text-as-a-sequence-of-integers">Tokens: text as a sequence of integers</a></li><li><a href="#the-objective-guess-the-next-token">The objective: guess the next token</a></li><li><a href="#inference-sampling-and-temperature">Inference: sampling, and temperature</a></li><li><a href="#the-base-model-a-document-simulator">The base model: a document simulator</a></li></ul></nav>
+</details>
+<article class="post">
 <section>
-<h2>Data: a filtered slice of the internet</h2>
+<h2 id="data-a-filtered-slice-of-the-internet">Data: a filtered slice of the internet</h2>
 <p>Datasets like FineWeb start from Common Crawl, a public archive of web pages, and filter it in stages: block-listed domains (spam, malware, adult content), text extraction from HTML, language filtering, deduplication and removal of personal information. In the lecture, the result is about <b>44 TB</b> of text, roughly <b>15 trillion tokens</b>.</p>
+<div class="fig"><h4>From crawl to training set</h4><div class="fun">
+<div style="width:100%;--k:4">Common Crawl: billions of raw web pages</div>
+<div style="width:86%;--k:7">Drop block-listed domains: spam, malware, adult</div>
+<div style="width:72%;--k:10">Extract readable text from HTML</div>
+<div style="width:60%;--k:13">Keep mostly-English pages</div>
+<div style="width:50%;--k:16">Remove duplicates</div>
+<div style="width:42%;--k:19">Remove personal information</div>
+<div style="width:34%;--k:26"><b>FineWeb: ~44 TB</b></div>
+</div><p class="cap">Widths show the narrowing, not to scale.</p></div>
+
 </section>
 
 <section>
-<h2>Tokens: text as a sequence of integers</h2>
+<h2 id="tokens-text-as-a-sequence-of-integers">Tokens: text as a sequence of integers</h2>
 <p>Text is turned into bytes, and <b>byte pair encoding</b> (BPE) then repeatedly finds the most frequent adjacent pair of symbols and replaces it with a new symbol:</p>
 \[ (a,b)^{*} = \arg\max_{(a,b)} \operatorname{count}(a,b), \qquad ab \rightarrow \text{new token } V{+}1 \]
-<p>Each merge shortens the sequence by one symbol wherever the pair occurs, at the cost of one more vocabulary entry. GPT-4's tokenizer stops at <b>100,277</b> tokens. A token is usually a common word, a word piece, or a word with its leading space attached.</p>
+<p>Each merge shortens the sequence by one symbol wherever the pair occurs, at the cost of one more vocabulary entry.</p>
+<div class="fig"><h4>Byte pair encoding, three merges</h4><div class="walk">
+<div><div class="toks"><span>a</span><span>a</span><span>a</span><span>b</span><span>d</span><span>a</span><span>a</span><span>a</span><span>b</span><span>a</span><span>c</span></div><em>start: 11 symbols</em></div>
+<div><div class="toks"><span class="t">Z</span><span>a</span><span>b</span><span>d</span><span class="t">Z</span><span>a</span><span>b</span><span>a</span><span>c</span></div><em>aa becomes Z: 9</em></div>
+<div><div class="toks"><span>Z</span><span class="t">Y</span><span>d</span><span>Z</span><span class="t">Y</span><span>a</span><span>c</span></div><em>ab becomes Y: 7</em></div>
+<div><div class="toks"><span class="t">X</span><span>d</span><span class="t">X</span><span>a</span><span>c</span></div><em>ZY becomes X: 5</em></div>
+</div><p class="cap">Sequence shrinks from 11 to 5 symbols, vocabulary grows by 3. Real tokenizers run this on bytes until the vocabulary hits its target size.</p></div>
+<p> GPT-4's tokenizer stops at <b>100,277</b> tokens. A token is usually a common word, a word piece, or a word with its leading space attached.</p>
 <div class="fig"><div class="toks"><span class="t">The</span><span class="t"> cat</span><span class="t"> sat</span><span class="t"> on</span><span class="t"> the</span><span class="t"> mat</span></div><p class="cap">Common words map to single tokens. Rarer words split into several pieces. Exact splits vary by tokenizer.</p></div>
 <div class="extra"><span class="tag">Beyond the lecture</span><h3>The vocabulary-size tradeoff</h3><p>A bigger vocabulary \(V\) means shorter sequences, so more text fits in the context window and each forward pass covers more content. It also means larger embedding and output matrices (each \(V \times d\)) and rarer, less-trained tokens.</p></div>
 </section>
 
 <section>
-<h2>The objective: guess the next token</h2>
+<h2 id="the-objective-guess-the-next-token">The objective: guess the next token</h2>
 <p>The network reads a window of tokens \(x_1,\dots,x_t\) and outputs a score (logit) \(z_i\) for every token in the vocabulary. Softmax turns the scores into probabilities:</p>
+<div class="fig"><h4>One training step at one position</h4><div class="flow">
+<div class="node"><b>Context</b><small>The cat sat on the</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--red)"><b>Transformer</b><small>same layers for every token</small></div><span class="arr"></span>
+<div class="node"><b>Probabilities</b><small>mat 0.42, floor 0.21, sofa 0.15, ...</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--red)"><b>Loss</b><small>true next token "mat": -ln 0.42 = 0.87</small></div>
+</div><p class="cap">The gradient of that loss nudges every weight. Probabilities are illustrative.</p></div>
+
 \[ p_\theta(i \mid x_{\le t}) = \frac{e^{z_i}}{\sum_{j=1}^{V} e^{z_j}} \]
 <p>Training minimises the <b>cross-entropy</b>, the negative log-probability of the token that actually came next, averaged over every position in every training sequence:</p>
 \[ \mathcal{L}(\theta) = -\frac{1}{T}\sum_{t=1}^{T} \log p_\theta(x_{t+1} \mid x_{\le t}) \]
@@ -42,27 +72,32 @@
 <p>The network is a <b>transformer</b>: a fixed mathematical expression with no memory beyond the window. Every token passes through the same stack of layers, so the computation per token is fixed. This matters later, on the <a href="limits.html">limits page</a>.</p>
 <div class="extra"><span class="tag">Beyond the lecture</span><h3>Inside a transformer block</h3><p>Each layer does two things to every token's vector. <b>Attention</b> lets each position gather information from earlier positions:</p>
 \[ \operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right)V \]
-<p>Here \(Q, K, V\) are learned projections of the token vectors, and \(M\) is a causal mask that blocks attention to future tokens. Then an <b>MLP</b> (two linear layers with a nonlinearity) transforms each position on its own. Both add their output back to a running "residual stream", with layer normalisation keeping the scale stable.</p></div>
+<p>Here \(Q, K, V\) are learned projections of the token vectors, and \(M\) is a causal mask that blocks attention to future tokens. Then an <b>MLP</b> (two linear layers with a nonlinearity) transforms each position on its own. Both add their output back to a running "residual stream", with layer normalisation keeping the scale stable.</p>
+<div class="fig"><h4>Decoder-only transformer</h4><div class="flow v">
+<div class="node"><b>Token IDs</b></div><span class="arr"></span>
+<div class="node"><b>Embedding</b><small>ID to vector</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--red)"><b>Block, repeated N times</b><small>LayerNorm, attention, add to residual</small><small>LayerNorm, MLP, add to residual</small></div><span class="arr"></span>
+<div class="node"><b>Final norm and output head</b><small>vector to V logits</small></div><span class="arr"></span>
+<div class="node"><b>Softmax</b><small>probabilities for the next token</small></div>
+</div></div>
+<div class="fig"><h4>Attention weights with a causal mask</h4><div class="heat">
+<span class="h"></span><span class="h">The</span><span class="h">cat</span><span class="h">sat</span><span class="h">on</span><span class="h">the</span><span class="h">mat</span>
+<span class="r">The</span><span style="background:color-mix(in srgb,#6b97ea 100%,#faf9f7);color:#fff">100</span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="r">cat</span><span style="background:color-mix(in srgb,#6b97ea 40%,#faf9f7);color:#3a3d42">40</span><span style="background:color-mix(in srgb,#6b97ea 60%,#faf9f7);color:#fff">60</span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="r">sat</span><span style="background:color-mix(in srgb,#6b97ea 10%,#faf9f7);color:#3a3d42">10</span><span style="background:color-mix(in srgb,#6b97ea 70%,#faf9f7);color:#fff">70</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span class="x"></span><span class="x"></span><span class="x"></span><span class="r">on</span><span style="background:color-mix(in srgb,#6b97ea 6%,#faf9f7);color:#3a3d42">5</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span style="background:color-mix(in srgb,#6b97ea 55%,#faf9f7);color:#fff">55</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span class="x"></span><span class="x"></span><span class="r">the</span><span style="background:color-mix(in srgb,#6b97ea 6%,#faf9f7);color:#3a3d42">5</span><span style="background:color-mix(in srgb,#6b97ea 10%,#faf9f7);color:#3a3d42">10</span><span style="background:color-mix(in srgb,#6b97ea 15%,#faf9f7);color:#3a3d42">15</span><span style="background:color-mix(in srgb,#6b97ea 40%,#faf9f7);color:#3a3d42">40</span><span style="background:color-mix(in srgb,#6b97ea 30%,#faf9f7);color:#3a3d42">30</span><span class="x"></span><span class="r">mat</span><span style="background:color-mix(in srgb,#6b97ea 6%,#faf9f7);color:#3a3d42">3</span><span style="background:color-mix(in srgb,#6b97ea 35%,#faf9f7);color:#3a3d42">35</span><span style="background:color-mix(in srgb,#6b97ea 25%,#faf9f7);color:#3a3d42">25</span><span style="background:color-mix(in srgb,#6b97ea 7%,#faf9f7);color:#3a3d42">7</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span style="background:color-mix(in srgb,#6b97ea 10%,#faf9f7);color:#3a3d42">10</span>
+</div><p class="cap">Each row is a query token and shows how much it attends to each earlier token (rows sum to 100). Hatched cells are future tokens, masked out. Values are illustrative.</p></div>
+</div>
 </section>
 
 <section>
-<h2>Inference: sampling, and temperature</h2>
+<h2 id="inference-sampling-and-temperature">Inference: sampling, and temperature</h2>
 <p>Generating text means running the network, sampling one token from \(p_\theta\), appending it, and repeating. Because each step samples, the same prompt can produce different answers. <b>Temperature</b> \(T\) divides the logits before the softmax:</p>
 \[ p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}} \]
-<div class="fig">
-<div class="scroll"><table>
-<thead><tr><th>Logits [2, 1, 0]</th><th class="n">Token A</th><th class="n">Token B</th><th class="n">Token C</th></tr></thead>
-<tbody>
-<tr><td>\(T = 0.5\), sharper</td><td class="n">0.87</td><td class="n">0.12</td><td class="n">0.02</td></tr>
-<tr><td>\(T = 1\)</td><td class="n">0.67</td><td class="n">0.24</td><td class="n">0.09</td></tr>
-<tr><td>\(T = 2\), flatter</td><td class="n">0.51</td><td class="n">0.31</td><td class="n">0.19</td></tr>
-</tbody></table></div>
+<div class="fig"><h4>Same logits [2, 1, 0], three temperatures</h4><div class="grp"><div><h5>T = 0.5, sharper</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:87%"></span><em>0.87</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:12%"></span><em>0.12</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:2%"></span><em>0.02</em></div></div></div><div><h5>T = 1</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:67%"></span><em>0.67</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:24%"></span><em>0.24</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:9%"></span><em>0.09</em></div></div></div><div><h5>T = 2, flatter</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:51%"></span><em>0.51</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:31%"></span><em>0.31</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:19%"></span><em>0.19</em></div></div></div></div>
 <p class="cap">Lower temperature concentrates probability on the top token. As \(T \to 0\) sampling becomes greedy, always picking the most likely token.</p></div>
 <div class="extra"><span class="tag">Beyond the lecture</span><p><b>KV cache:</b> when generating, the keys and values of earlier tokens don't change, so they're stored and reused. Each new token then needs one pass for just that position, instead of reprocessing the whole sequence.</p></div>
 </section>
 
 <section class="wide">
-<h2>The base model: a document simulator</h2>
+<h2 id="the-base-model-a-document-simulator">The base model: a document simulator</h2>
 <p style="max-width:760px">After pretraining you have a <b>base model</b>. It continues text in the style of internet documents, so a question may get more questions back. It can recite text it saw many times, invent plausible facts with confidence, and learn patterns from examples in the prompt (in-context learning). With a prompt laid out as a chat, it will even play an assistant. Karpathy describes the parameters as a lossy compression of the internet.</p>
 <div class="scroll" style="max-width:760px"><table>
 <thead><tr><th></th><th class="n">GPT-2 (2019)</th><th class="n">Llama 3.1 (2024)</th></tr></thead>
@@ -73,13 +108,17 @@
 </tbody></table></div>
 <p class="key" style="--c:var(--red);max-width:760px">A base model knows a great deal but has no idea it should answer you. Post-training fixes that.</p>
 </section>
-</div></main>
-<nav class="nextprev pad" aria-label="Previous and next"><a class="p" href="index.html"><small>Previous</small><b>Overview</b></a><a class="n" href="post-training.html"><small>Next</small><b>What post-training is</b></a></nav>
-<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+<nav class="nextprev" aria-label="Previous and next"><a class="p" href="index.html"><small>Previous</small><b>Overview</b></a><a class="n" href="post-training.html"><small>Next</small><b>What post-training is</b></a></nav>
+</article>
+</div>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<script>
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
 </script>
 </body>
 </html>

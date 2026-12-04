@@ -6,20 +6,26 @@
 <title>Putting it together | LLM Deep Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters"><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a><a href="summary.html" style="--c:var(--green)" aria-current="page"><i></i>Putting it together</a></nav></header>
-<div class="hero pad" style="--c:var(--green)">
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
 <h1>Putting it together</h1>
 <p class="lede">What happens when you press enter, the three mental models to keep, how to pick the right model, and a glossary.</p>
-<div class="stagebar"><i></i>Using the result</div>
-</div>
-<main class="pad"><div class="line" style="--c:var(--green)">
+<p class="meta">Using the result. Chapter 9 of 9, about 3 min read.</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)" aria-current="page"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#from-keypress-to-answer">From keypress to answer</a></li><li><a href="#three-mental-models">Three mental models</a></li><li><a href="#pick-the-right-setup">Pick the right setup</a></li><li><a href="#where-it-s-heading">Where it's heading</a></li><li><a href="#glossary">Glossary</a></li></ul></nav>
+</details>
+<article class="post">
 <section>
-<h2>From keypress to answer</h2>
+<h2 id="from-keypress-to-answer">From keypress to answer</h2>
 <ol>
 <li>The app wraps your message, with any system prompt and earlier turns, in the model's <b>chat template</b>.</li>
 <li>The text becomes <b>tokens</b>, and the sequence ends with the start of an assistant turn.</li>
@@ -27,10 +33,18 @@
 <li>If it emits a tool token, the app runs the tool and pastes the result into the context.</li>
 <li>This repeats until it emits the <b>end-of-turn</b> token. A thinking model first spends many tokens reasoning, then gives the answer.</li>
 </ol>
+<div class="fig"><h4>From keypress to reply</h4><div class="flow">
+<div class="node"><b>Your message</b></div><span class="arr"></span>
+<div class="node"><b>Chat template</b><small>system prompt, history, your turn</small></div><span class="arr"></span>
+<div class="node"><b>Tokens</b></div><span class="arr"></span>
+<div class="node f" style="--c:var(--green)"><b>Generate loop</b><small>forward pass, sample, append; repeat until end token</small></div><span class="arr"></span>
+<div class="node"><b>Reply</b><small>tokens back to text</small></div>
+</div><p class="cap">Tool calls and thinking both happen inside the generate loop.</p></div>
+
 </section>
 
 <section>
-<h2>Three mental models</h2>
+<h2 id="three-mental-models">Three mental models</h2>
 <div class="cols">
 <div class="card" style="--c:var(--red)"><h4>Base model</h4><p>An internet document simulator: a lossy compression of the web that continues any text you give it.</p></div>
 <div class="card" style="--c:var(--blue)"><h4>SFT and RLHF model</h4><p>A simulation of a skilled labeler following the company's instructions, polished toward human preferences.</p></div>
@@ -39,7 +53,7 @@
 </section>
 
 <section>
-<h2>Pick the right setup</h2>
+<h2 id="pick-the-right-setup">Pick the right setup</h2>
 <div class="scroll"><table>
 <thead><tr><th>Task</th><th>Use</th><th>Why</th></tr></thead>
 <tbody>
@@ -52,7 +66,7 @@
 </section>
 
 <section>
-<h2>Where it's heading</h2>
+<h2 id="where-it-s-heading">Where it's heading</h2>
 <ul>
 <li><b>Multimodal:</b> audio and images turned into tokens and handled in the same stream as text.</li>
 <li><b>Agents:</b> long-running tasks with people supervising, not one answer at a time.</li>
@@ -63,7 +77,7 @@
 </section>
 
 <section class="wide">
-<h2>Glossary</h2>
+<h2 id="glossary">Glossary</h2>
 <div class="scroll"><table>
 <tbody>
 <tr><td><b>Token</b></td><td>The unit of text a model reads and writes; an integer ID into a vocabulary of about 100,000 entries.</td></tr>
@@ -82,13 +96,17 @@
 <tr><td><b>Reward hacking</b></td><td>The policy exploiting flaws in the reward instead of doing the task.</td></tr>
 </tbody></table></div>
 </section>
-</div></main>
-<nav class="nextprev pad" aria-label="Previous and next"><a class="p" href="methods.html"><small>Previous</small><b>Which weights change</b></a><span></span></nav>
-<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+<nav class="nextprev" aria-label="Previous and next"><a class="p" href="methods.html"><small>Previous</small><b>Which weights change</b></a><span></span></nav>
+</article>
+</div>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<script>
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
 </script>
 </body>
 </html>

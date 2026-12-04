@@ -7,6 +7,14 @@
 <li>If it emits a tool token, the app runs the tool and pastes the result into the context.</li>
 <li>This repeats until it emits the <b>end-of-turn</b> token. A thinking model first spends many tokens reasoning, then gives the answer.</li>
 </ol>
+<div class="fig"><h4>From keypress to reply</h4><div class="flow">
+<div class="node"><b>Your message</b></div><span class="arr"></span>
+<div class="node"><b>Chat template</b><small>system prompt, history, your turn</small></div><span class="arr"></span>
+<div class="node"><b>Tokens</b></div><span class="arr"></span>
+<div class="node f" style="--c:var(--green)"><b>Generate loop</b><small>forward pass, sample, append; repeat until end token</small></div><span class="arr"></span>
+<div class="node"><b>Reply</b><small>tokens back to text</small></div>
+</div><p class="cap">Tool calls and thinking both happen inside the generate loop.</p></div>
+
 </section>
 
 <section>

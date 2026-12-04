@@ -1,5 +1,14 @@
 <section class="wide">
 <h2>The route</h2>
+<div class="fig"><h4>The whole pipeline</h4><div class="flow">
+<div class="node f" style="--c:var(--grey)"><b>Internet text</b><small>~15T tokens</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--red)"><b>Pretraining</b><small>predict the next token</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--red)"><b>Base model</b><small>document simulator</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>SFT</b><small>imitate ideal chats</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>RL and RLHF</b><small>practise, then polish</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--green)"><b>Assistant</b><small>what you chat with</small></div>
+</div><p class="cap">Everything right of the base model is post-training, the focus of this guide.</p></div>
+
 <div class="map">
 <a href="pretraining.html" style="--c:var(--red)"><i></i><b>Pretraining in brief</b><span>Web data, tokens, the next-token loss, sampling and temperature, and what a base model is.</span></a>
 <a href="post-training.html" style="--c:var(--blue)"><i></i><b>What post-training is</b><span>Post-training vs fine-tuning, the usual pipeline, and what post-training can and cannot change.</span></a>

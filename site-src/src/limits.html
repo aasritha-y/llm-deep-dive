@@ -1,6 +1,11 @@
 <section>
 <h2>Why models hallucinate</h2>
 <p>In the SFT data, questions like "Who is Tom Cruise?" get confident, correct answers. The model learns the <i>style</i>: questions about people get a confident biography. Ask about someone it has never seen, and it produces a biography in the same confident style, statistically plausible and made up. Nothing in SFT taught it that "I don't know" was an option.</p>
+<div class="fig"><h4>Learning the style, not the boundary</h4><div class="sbs">
+<div><h5>In the training data</h5><div class="out"><b>User:</b> Who is Tom Cruise?<br><b>Assistant:</b> <mark class="ok">Tom Cruise is an American actor known for Top Gun and Mission: Impossible...</mark></div></div>
+<div><h5>At test time, an unknown name</h5><div class="out"><b>User:</b> Who is Orson Kovacs?<br><b>Assistant:</b> <mark>Orson Kovacs is an American author and science-fiction writer known for...</mark></div></div>
+</div><p class="cap">Same confident shape, invented content. The name on the right is made up.</p></div>
+
 </section>
 
 <section>
@@ -18,6 +23,13 @@
 <section>
 <h2>Fix 2: give it tools</h2>
 <p>The model can also learn to emit special tokens that call a tool. When the app sees, for example, a search-start token, it pauses generation, runs the search, and pastes the results into the context window. Generation then resumes with the facts right there. SFT examples teach when and how to search, and a few thousand demonstrations go a long way.</p>
+<div class="fig"><h4>The context window during a tool call</h4><div class="tl">
+<div><span>1. You ask</span><div class="ctx"><span>Who</span><span>won</span><span>the</span><span>2025</span><span>Booker</span><span>Prize?</span></div></div>
+<div><span>2. Model emits</span><div class="ctx"><span class="tool">&lt;SEARCH_START&gt;</span><span class="m">2025 Booker Prize winner</span><span class="tool">&lt;SEARCH_END&gt;</span></div></div>
+<div><span>3. App inserts</span><div class="ctx"><span class="res">[search results: pages of text]</span></div></div>
+<div><span>4. Model answers</span><div class="ctx"><span class="m">According</span><span class="m">to</span><span class="m">the</span><span class="m">results...</span></div></div>
+</div><p class="cap">Token names are illustrative; each product defines its own. The results now sit in working memory, so the answer can quote them.</p></div>
+
 <div class="cols">
 <div class="card" style="--c:var(--grey)"><h4>Knowledge in the parameters</h4><p>A vague recollection, like something you read a month ago. Reliable for things seen often in training, shaky for rare ones.</p></div>
 <div class="card" style="--c:var(--blue)"><h4>Knowledge in the context window</h4><p>Working memory: directly available to every attention layer. This is why pasting a document into the chat beats asking from memory.</p></div>
@@ -32,6 +44,21 @@
 <section>
 <h2>Models need tokens to think</h2>
 <p>Each token comes from one forward pass through a fixed number of layers, so the amount of computation behind any single token is limited. A hard calculation can't happen in one token. It has to be spread across many.</p>
+<div class="fig"><h4>Computation available per output token</h4><div class="comp">
+<div><h5>Answer first</h5><div class="cols-t">
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>The</span></div>
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>answer</span></div>
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>is</span></div>
+<div class="hot"><i></i><i></i><i></i><i></i><i></i><i></i><span>$3</span></div>
+</div><p class="cap">All the arithmetic must fit in the red column.</p></div>
+<div><h5>Reasoning first</h5><div class="cols-t">
+<div class="work"><i></i><i></i><i></i><i></i><i></i><i></i><span>2x2=4</span></div>
+<div class="work"><i></i><i></i><i></i><i></i><i></i><i></i><span>13-4=9</span></div>
+<div class="work"><i></i><i></i><i></i><i></i><i></i><i></i><span>9/3=3</span></div>
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>$3</span></div>
+</div><p class="cap">Each step is small; the answer reads earlier results.</p></div>
+</div><p class="cap">Each column is one forward pass through the same stack of layers.</p></div>
+
 <p><i>Emily buys 3 apples and 2 oranges. Each orange costs $2. The total cost is $13. What does each apple cost?</i></p>
 <div class="cols">
 <div class="card" style="--c:var(--red)"><h4>Worse training answer</h4><p>"The answer is $3. This is because 2 oranges at $2 is $4, and 13 − 4 = 9, and 9 / 3 = 3."</p><p style="color:var(--mute)">The answer token comes first, so all of the work has to fit in that one token. The explanation afterwards is decoration.</p></div>

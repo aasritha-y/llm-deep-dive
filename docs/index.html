@@ -6,20 +6,35 @@
 <title>LLM Deep Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters"><a href="index.html" style="--c:var(--ink)" aria-current="page"><i></i>Overview</a><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></nav></header>
-<div class="hero pad" style="--c:var(--ink)">
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
 <h1>How ChatGPT-style models are trained</h1>
 <p class="lede">A study guide to Andrej Karpathy's lecture Deep Dive into LLMs like ChatGPT, with most of the depth spent on post-training: how a raw text predictor becomes an assistant.</p>
-<div class="stagebar"><i></i>The whole route</div>
-</div>
-<main class="pad"><div class="line" style="--c:var(--ink)">
+<p class="meta">The whole route. Chapter 1 of 9, about 2 min read.</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)" aria-current="page"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#the-route">The route</a></li><li><a href="#the-whole-story-in-one-paragraph">The whole story in one paragraph</a></li><li><a href="#where-the-effort-goes">Where the effort goes</a></li><li><a href="#how-to-read-this-guide">How to read this guide</a></li></ul></nav>
+</details>
+<article class="post">
 <section class="wide">
-<h2>The route</h2>
+<h2 id="the-route">The route</h2>
+<div class="fig"><h4>The whole pipeline</h4><div class="flow">
+<div class="node f" style="--c:var(--grey)"><b>Internet text</b><small>~15T tokens</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--red)"><b>Pretraining</b><small>predict the next token</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--red)"><b>Base model</b><small>document simulator</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>SFT</b><small>imitate ideal chats</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>RL and RLHF</b><small>practise, then polish</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--green)"><b>Assistant</b><small>what you chat with</small></div>
+</div><p class="cap">Everything right of the base model is post-training, the focus of this guide.</p></div>
+
 <div class="map">
 <a href="pretraining.html" style="--c:var(--red)"><i></i><b>Pretraining in brief</b><span>Web data, tokens, the next-token loss, sampling and temperature, and what a base model is.</span></a>
 <a href="post-training.html" style="--c:var(--blue)"><i></i><b>What post-training is</b><span>Post-training vs fine-tuning, the usual pipeline, and what post-training can and cannot change.</span></a>
@@ -33,12 +48,12 @@
 </section>
 
 <section>
-<h2>The whole story in one paragraph</h2>
+<h2 id="the-whole-story-in-one-paragraph">The whole story in one paragraph</h2>
 <p><b>Pretraining</b> teaches a transformer to predict the next token across a large part of the internet. The result, a <b>base model</b>, is a document simulator: it continues text, but it isn't an assistant. <b>Post-training</b> reshapes it. <b>Supervised fine-tuning</b> trains it on example conversations until it imitates a helpful assistant. <b>Reinforcement learning</b> lets it practise on problems with checkable answers until it finds reasoning strategies that work, which is where "thinking" models come from. <b>RLHF</b> tunes it toward what people prefer on open-ended tasks that have no answer key.</p>
 </section>
 
 <section class="wide">
-<h2>Where the effort goes</h2>
+<h2 id="where-the-effort-goes">Where the effort goes</h2>
 <div class="scroll"><table>
 <thead><tr><th>Stage</th><th>Data</th><th>What it mainly learns</th><th>Share of compute</th></tr></thead>
 <tbody>
@@ -51,18 +66,22 @@
 </section>
 
 <section>
-<h2>How to read this guide</h2>
+<h2 id="how-to-read-this-guide">How to read this guide</h2>
 <p>It's written for readers who already know what a neural network, a gradient and a loss function are. Each page explains the idea in plain words first, then gives the formula. The formulas are stated, not derived.</p>
 <div class="extra"><span class="tag">Beyond the lecture</span><p>Boxes like this add material the video doesn't cover, such as DPO, GRPO, LoRA and loss masking, so you can tell which parts are Karpathy's and which are added context.</p></div>
 <p>The pretraining page is deliberately short. Start with <a href="post-training.html">What post-training is</a> if you already know how base models are trained.</p>
 </section>
-</div></main>
-<nav class="nextprev pad" aria-label="Previous and next"><span></span><a class="n" href="pretraining.html"><small>Next</small><b>Pretraining</b></a></nav>
-<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+<nav class="nextprev" aria-label="Previous and next"><span></span><a class="n" href="pretraining.html"><small>Next</small><b>Pretraining</b></a></nav>
+</article>
+</div>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<script>
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
 </script>
 </body>
 </html>

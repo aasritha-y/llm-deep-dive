@@ -7,17 +7,39 @@
 <div style="--c:var(--amber)"><b>Practice problems</b><span>Only the final answer is given; you find your own way. This is reinforcement learning.</span></div>
 </div>
 <p>The weakness of SFT is that a labeler writing a solution doesn't know which steps are easy or hard <i>for the model</i>. Its knowledge is different from theirs. A step that's obvious to the labeler may be too big a leap for one token, and an explanation the model doesn't need wastes tokens. Reinforcement learning lets the model find token sequences that reliably work for it.</p>
+<div class="fig"><h4>Imitation vs practice</h4><div class="sbs">
+<div><h5>SFT: copy this solution</h5><div class="out">The training target is a human's chain of steps, step sizes chosen by the human, whether or not they suit the model.</div></div>
+<div><h5>RL: find any path that works</h5><div class="out">Only the final answer is checked. The model keeps the step sizes and strategies that get it there most often.</div></div>
+</div></div>
+
 </section>
 
 <section class="wide">
 <h2>The loop</h2>
-<div class="steps">
-<div style="--c:var(--amber)"><b>1. Sample</b><span>For one prompt, generate many complete solutions, say 16 or more.</span></div>
-<div style="--c:var(--amber)"><b>2. Check</b><span>Compare each final answer with the key: reward 1 if right, 0 if wrong.</span></div>
-<div style="--c:var(--amber)"><b>3. Reinforce</b><span>Raise the probability of the tokens in the winning solutions and lower it for the losers.</span></div>
-<div style="--c:var(--amber)"><b>4. Repeat</b><span>Across thousands of prompts and many iterations.</span></div>
-</div>
+<div class="fig" style="max-width:760px"><div class="svgw"><svg viewBox="0 0 640 280" role="img" aria-label="Reinforcement learning loop"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a818b"/></marker></defs>
+<g font-size="15" text-anchor="middle">
+<rect x="40" y="30" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="140" y="58" font-weight="700" fill="#3a3d42">The model (policy)</text><text x="140" y="78" font-size="13" fill="#7a818b">current weights</text>
+<rect x="400" y="30" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="500" y="58" font-weight="700" fill="#3a3d42">1. Sample</text><text x="500" y="78" font-size="13" fill="#7a818b">many solutions per prompt</text>
+<rect x="400" y="186" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="500" y="214" font-weight="700" fill="#3a3d42">2. Check</text><text x="500" y="234" font-size="13" fill="#7a818b">reward 1 if right, else 0</text>
+<rect x="40" y="186" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="140" y="214" font-weight="700" fill="#3a3d42">3. Reinforce</text><text x="140" y="234" font-size="13" fill="#7a818b">raise winners, lower losers</text>
+<text x="320" y="145" font-size="14" fill="#7a818b">4. repeat over thousands of prompts</text>
+</g>
+<g stroke="#7a818b" stroke-width="2" fill="none" marker-end="url(#ah)"><path d="M244 62H394"/><path d="M500 98V180"/><path d="M396 218H246"/><path d="M140 182V100"/></g>
+</svg></div></div>
 <p style="max-width:760px">No one tells the model <i>how</i> to solve the problem. Only the outcome is graded. Any strategy that raises the hit rate gets reinforced, including ones no human wrote down.</p>
+<div class="fig" style="max-width:760px"><h4>How the mix of strategies shifts</h4><div class="grp">
+<div><h5>Before reinforcement learning</h5><div class="bars">
+<div class="bar" style="--c:var(--grey)"><b>Answer at once</b><span style="width:40%"></span><em>40%</em></div>
+<div class="bar" style="--c:var(--grey)"><b>Step by step</b><span style="width:35%"></span><em>35%</em></div>
+<div class="bar" style="--c:var(--grey)"><b>Steps + re-check</b><span style="width:25%"></span><em>25%</em></div>
+</div></div>
+<div><h5>After many rounds</h5><div class="bars">
+<div class="bar" style="--c:var(--amber)"><b>Answer at once</b><span style="width:5%"></span><em>5%</em></div>
+<div class="bar" style="--c:var(--amber)"><b>Step by step</b><span style="width:30%"></span><em>30%</em></div>
+<div class="bar" style="--c:var(--amber)"><b>Steps + re-check</b><span style="width:65%"></span><em>65%</em></div>
+</div></div>
+</div><p class="cap">How often the model uses each approach, if re-checking succeeds most often. Numbers are illustrative.</p></div>
+
 </section>
 
 <section>
@@ -60,5 +82,11 @@
 <section>
 <h2>Beyond the teacher: AlphaGo</h2>
 <p>DeepMind's AlphaGo shows why reinforcement learning matters. A Go model trained only to imitate expert humans improves and then plateaus below the best players: imitation can't exceed what it imitates. Trained with reinforcement learning to win, AlphaGo surpassed top humans, and played the famous <b>move 37</b>, a move human experts would very rarely make, which turned out to be brilliant.</p>
+<div class="fig"><div class="svgw"><svg viewBox="0 0 640 300" role="img" aria-label="Imitation plateaus below the best humans; reinforcement learning surpasses them"><line x1="60" y1="250" x2="600" y2="250" stroke="#7a818b"/><line x1="60" y1="30" x2="60" y2="250" stroke="#7a818b"/><text x="330" y="285" text-anchor="middle" font-size="14" fill="#7a818b">Training time</text><text x="22" y="140" text-anchor="middle" font-size="14" fill="#7a818b" transform="rotate(-90 22 140)">Playing strength</text>
+<line x1="60" y1="110" x2="600" y2="110" stroke="#7a818b" stroke-dasharray="6 5"/><text x="596" y="102" text-anchor="end" font-size="14" fill="#7a818b">Best human players</text>
+<path d="M60 245C150 180 250 138 600 130" fill="none" stroke="#6b97ea" stroke-width="3"/><text x="596" y="152" text-anchor="end" font-size="14" fill="#6b97ea">Imitating experts</text>
+<path d="M60 245C220 232 320 150 600 48" fill="none" stroke="#e3ac4a" stroke-width="3"/><text x="420" y="70" text-anchor="end" font-size="14" fill="#b07d1f">Reinforcement learning</text>
+</svg></div><p class="cap">Conceptual sketch of the shape, not measured data.</p></div>
+
 <p>The open question Karpathy raises is what move 37 looks like for language models: reasoning strategies, or even internal ways of thinking, that no human would write down. Go is a closed game, though. Open-ended reasoning across all domains is much harder to reward.</p>
 </section>

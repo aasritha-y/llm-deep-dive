@@ -1,7 +1,8 @@
-import pathlib, sys
+import html, pathlib, re, shutil, sys
 
-SRC = pathlib.Path(__file__).parent / "src"
-OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).parent.parent / "docs"
+HERE = pathlib.Path(__file__).parent
+SRC = HERE / "src"
+OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "docs"
 
 PAGES = [
     ("index", "Overview", "var(--ink)", "The whole route",
@@ -41,37 +42,77 @@ HEAD = """<!DOCTYPE html>
 <title>{title}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters">{route}</nav></header>
-<div class="hero pad" style="--c:{c}">
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
 <h1>{h1}</h1>
 <p class="lede">{lede}</p>
-<div class="stagebar"><i></i>{stage}</div>
-</div>
-<main class="pad"><div class="line" style="--c:{c}">
+<p class="meta">{meta}</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters">{chapters}</ol>
+{onpage}
+</details>
+<article class="post">
 """
 
-TAIL = """</div></main>
-<nav class="nextprev pad" aria-label="Previous and next">{prev}{next}</nav>
-<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+TAIL = """<nav class="nextprev" aria-label="Previous and next">{prev}{next}</nav>
+</article>
+</div>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<script>
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded',()=>{{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{{delimiters:[{{left:'\\\\[',right:'\\\\]',display:true}},{{left:'\\\\(',right:'\\\\)',display:false}}],throwOnError:false}}):setTimeout(go,50);go()}});
+document.addEventListener('DOMContentLoaded',()=>{{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{{delimiters:[{{left:'\\\\[',right:'\\\\]',display:true}},{{left:'\\\\(',right:'\\\\)',display:false}}],throwOnError:false}}):setTimeout(go,50);go()}});
 </script>
 </body>
 </html>
 """
 
+
+CURRENT = ' aria-current="page"'
+
+
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48]
+
+
+def add_ids(body):
+    heads = []
+
+    def repl(m):
+        text = re.sub(r"<[^>]+>", "", m.group(1))
+        sid = slug(html.unescape(text))
+        heads.append((sid, text))
+        return f'<h2 id="{sid}">{m.group(1)}</h2>'
+
+    return re.sub(r"<h2>(.*?)</h2>", repl, body), heads
+
+
+def minutes(body):
+    words = len(re.sub(r"<[^>]+>|\\\(.*?\\\)|\\\[.*?\\\]", " ", body, flags=re.S).split())
+    return max(1, round(words / 220))
+
+
 for i, (key, short, c, stage, h1, lede) in enumerate(PAGES):
-    route = "".join(
-        f'<a href="{k}.html" style="--c:{cc}"{" aria-current=\"page\"" if k == key else ""}><i></i>{s}</a>'
+    body, heads = add_ids((SRC / f"{key}.html").read_text())
+    chapters = "".join(
+        f'<li><a href="{k}.html" style="--c:{cc}"{CURRENT if k == key else ""}><i></i>{s}</a></li>'
         for k, s, cc, *_ in PAGES
     )
+    onpage = ""
+    if len(heads) > 1:
+        onpage = '<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul>' + "".join(
+            f'<li><a href="#{sid}">{t}</a></li>' for sid, t in heads) + "</ul></nav>"
     prev = next_ = "<span></span>"
     if i > 0:
         p = PAGES[i - 1]
@@ -79,8 +120,11 @@ for i, (key, short, c, stage, h1, lede) in enumerate(PAGES):
     if i < len(PAGES) - 1:
         n = PAGES[i + 1]
         next_ = f'<a class="n" href="{n[0]}.html"><small>Next</small><b>{n[1]}</b></a>'
-    body = (SRC / f"{key}.html").read_text()
+    meta = f"{stage}. Chapter {i + 1} of {len(PAGES)}, about {minutes(body)} min read."
     title = "LLM Deep Dive" if key == "index" else f"{short} | LLM Deep Dive"
-    html = HEAD.format(title=title, route=route, c=c, h1=h1, lede=lede, stage=stage) + body + TAIL.format(prev=prev, next=next_)
-    (OUT / f"{key}.html").write_text(html)
+    page = HEAD.format(title=title, h1=h1, lede=lede, meta=meta, chapters=chapters, onpage=onpage) + body + TAIL.format(prev=prev, next=next_)
+    (OUT / f"{key}.html").write_text(page)
     print("wrote", key)
+
+shutil.copy(HERE / "style.css", OUT / "style.css")
+print("copied style.css")

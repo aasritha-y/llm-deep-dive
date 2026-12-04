@@ -6,27 +6,44 @@
 <title>What post-training is | LLM Deep Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters"><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a><a href="post-training.html" style="--c:var(--blue)" aria-current="page"><i></i>What post-training is</a><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></nav></header>
-<div class="hero pad" style="--c:var(--blue)">
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
 <h1>What post-training is, and what it is not</h1>
 <p class="lede">Everything after pretraining that turns a document simulator into an assistant. It costs a small fraction of pretraining's compute, yet it decides nearly all of the behaviour you see.</p>
-<div class="stagebar"><i></i>Stage 2: post-training</div>
-</div>
-<main class="pad"><div class="line" style="--c:var(--blue)">
+<p class="meta">Stage 2: post-training. Chapter 3 of 9, about 3 min read.</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)" aria-current="page"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#same-algorithm-different-data">Same algorithm, different data</a></li><li><a href="#post-training-vs-fine-tuning">Post-training vs fine-tuning</a></li><li><a href="#the-usual-pipeline">The usual pipeline</a></li><li><a href="#what-post-training-can-and-cannot-change">What post-training can and cannot change</a></li><li><a href="#keep-this-mental-model">Keep this mental model</a></li></ul></nav>
+</details>
+<article class="post">
 <section>
-<h2>Same algorithm, different data</h2>
+<h2 id="same-algorithm-different-data">Same algorithm, different data</h2>
 <p>Post-training covers everything done to a model after pretraining. The key point from the lecture is that the machinery barely changes. It's still a transformer, trained by gradient descent, usually starting with the same next-token loss. What changes is the <b>data</b> (conversations instead of web pages) and, in later stages, the <b>objective</b> (rewards instead of imitation).</p>
 <p>That's why post-training is cheap by comparison. The base model already holds the knowledge. Post-training mostly teaches it what to do with that knowledge: answer instead of continue, take on a persona, follow instructions, reason step by step, and decline some requests.</p>
+<div class="fig"><h4>Same training loop, different data</h4><div class="sbs">
+<div><h5>Pretraining data: a web page</h5><div class="out">"...The zebra is an African equine with distinctive black-and-white striped coats. There are three living species..."</div></div>
+<div><h5>Post-training data: a conversation</h5><div class="out"><b>User:</b> What is a zebra?<br><b>Assistant:</b> A zebra is an African member of the horse family, known for its black-and-white stripes.</div></div>
+</div>
+<div class="flow" style="margin-top:14px"><div class="node"><b>Tokens</b></div><span class="arr"></span><div class="node f" style="--c:var(--blue)"><b>Same transformer</b><small>starts from base weights</small></div><span class="arr"></span><div class="node"><b>Same next-token loss</b></div><span class="arr"></span><div class="node"><b>Gradient update</b></div></div>
+</div>
+<div class="fig"><h4>Same prompt, before and after post-training</h4><div class="sbs">
+<div><h5>Base model</h5><div class="out">What is the capital of France? <mark>What is the capital of Germany? What is the capital of Italy? Test your knowledge with these 20 questions...</mark></div></div>
+<div><h5>Assistant</h5><div class="out">What is the capital of France? <mark class="ok">The capital of France is Paris.</mark></div></div>
+</div><p class="cap">Illustrative example.</p></div>
+
 <p class="key" style="--c:var(--blue)">Pretraining builds the knowledge. Post-training builds the behaviour.</p>
 </section>
 
 <section>
-<h2>Post-training vs fine-tuning</h2>
+<h2 id="post-training-vs-fine-tuning">Post-training vs fine-tuning</h2>
 <p>The two terms are often used interchangeably, but they name different things. <b>Post-training</b> is a <i>stage</i>: everything a model developer does after pretraining to produce the assistant. <b>Fine-tuning</b> is a <i>technique</i>: continuing to train an already-trained model on a narrower dataset. Supervised fine-tuning is one technique used inside post-training. The same technique is also used later, by anyone adapting a finished model to their own task.</p>
 <div class="scroll"><table>
 <thead><tr><th></th><th>Post-training</th><th>Fine-tuning a finished model</th></tr></thead>
@@ -40,14 +57,14 @@
 </section>
 
 <section class="wide">
-<h2>The usual pipeline</h2>
-<div class="steps">
-<div style="--c:var(--red)"><b>Base model</b><span>Pretrained next-token predictor. Knows a lot, assists no one.</span></div>
-<div style="--c:var(--blue)"><b>Supervised fine-tuning</b><span>Imitate example conversations: the format, the persona, following instructions.</span></div>
-<div style="--c:var(--amber)"><b>Reinforcement learning</b><span>Practise on checkable problems such as maths and code; reasoning emerges.</span></div>
-<div style="--c:var(--amber)"><b>Preference tuning</b><span>RLHF or DPO on human or AI rankings for open-ended quality and safety.</span></div>
-<div style="--c:var(--green)"><b>Assistant</b><span>Evaluated, red-teamed and released.</span></div>
-</div>
+<h2 id="the-usual-pipeline">The usual pipeline</h2>
+<div class="fig"><div class="flow">
+<div class="node" style="--c:var(--red)"><b>Base model</b><small>knows a lot, assists no one</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>SFT</b><small>format, persona, instructions</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>Reinforcement learning</b><small>checkable problems; reasoning emerges</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--violet)"><b>Preference tuning</b><small>RLHF or DPO for open-ended quality and safety</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--green)"><b>Assistant</b><small>evaluated, red-teamed, released</small></div>
+</div></div>
 <p style="max-width:760px">The lecture presents these as stages in sequence. Real pipelines repeat and interleave them.</p>
 <div class="extra" style="max-width:760px"><span class="tag">Beyond the lecture</span><h3>Two published pipelines</h3>
 <p><b>Llama 3</b> (Meta, 2024) ran several rounds of SFT, rejection sampling (generate many answers and keep the best, according to a reward model) and DPO, a preference method covered on the <a href="rlhf.html">RLHF page</a>.</p>
@@ -55,7 +72,7 @@
 </section>
 
 <section>
-<h2>What post-training can and cannot change</h2>
+<h2 id="what-post-training-can-and-cannot-change">What post-training can and cannot change</h2>
 <div class="cols">
 <div class="card" style="--c:var(--green)"><h4>It changes</h4><p>Output format and chat structure. Persona and tone. Which knowledge gets used for a question. Willingness to say "I don't know". Step-by-step reasoning habits. What the model refuses to do.</p></div>
 <div class="card" style="--c:var(--red)"><h4>It barely changes</h4><p>What the model fundamentally knows. Facts it never saw in pretraining stay unknown, and fine-tuning on new facts tends to increase hallucination rather than reliably teach them (Gekhman et al., 2024). The limits of a fixed amount of computation per token.</p></div>
@@ -64,16 +81,20 @@
 </section>
 
 <section>
-<h2>Keep this mental model</h2>
+<h2 id="keep-this-mental-model">Keep this mental model</h2>
 <p>Karpathy's framing for the whole post-training stage: when you talk to an assistant, you're talking to a <b>neural network simulation of the people who wrote its training data</b>, following the instructions they were given. Reinforcement learning then adds strategies the model found on its own. The next pages unpack each step.</p>
 </section>
-</div></main>
-<nav class="nextprev pad" aria-label="Previous and next"><a class="p" href="pretraining.html"><small>Previous</small><b>Pretraining</b></a><a class="n" href="sft.html"><small>Next</small><b>Supervised fine-tuning</b></a></nav>
-<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+<nav class="nextprev" aria-label="Previous and next"><a class="p" href="pretraining.html"><small>Previous</small><b>Pretraining</b></a><a class="n" href="sft.html"><small>Next</small><b>Supervised fine-tuning</b></a></nav>
+</article>
+</div>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<script>
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
 </script>
 </body>
 </html>

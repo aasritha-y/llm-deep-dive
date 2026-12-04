@@ -2,6 +2,17 @@
 <h2>Same algorithm, different data</h2>
 <p>Post-training covers everything done to a model after pretraining. The key point from the lecture is that the machinery barely changes. It's still a transformer, trained by gradient descent, usually starting with the same next-token loss. What changes is the <b>data</b> (conversations instead of web pages) and, in later stages, the <b>objective</b> (rewards instead of imitation).</p>
 <p>That's why post-training is cheap by comparison. The base model already holds the knowledge. Post-training mostly teaches it what to do with that knowledge: answer instead of continue, take on a persona, follow instructions, reason step by step, and decline some requests.</p>
+<div class="fig"><h4>Same training loop, different data</h4><div class="sbs">
+<div><h5>Pretraining data: a web page</h5><div class="out">"...The zebra is an African equine with distinctive black-and-white striped coats. There are three living species..."</div></div>
+<div><h5>Post-training data: a conversation</h5><div class="out"><b>User:</b> What is a zebra?<br><b>Assistant:</b> A zebra is an African member of the horse family, known for its black-and-white stripes.</div></div>
+</div>
+<div class="flow" style="margin-top:14px"><div class="node"><b>Tokens</b></div><span class="arr"></span><div class="node f" style="--c:var(--blue)"><b>Same transformer</b><small>starts from base weights</small></div><span class="arr"></span><div class="node"><b>Same next-token loss</b></div><span class="arr"></span><div class="node"><b>Gradient update</b></div></div>
+</div>
+<div class="fig"><h4>Same prompt, before and after post-training</h4><div class="sbs">
+<div><h5>Base model</h5><div class="out">What is the capital of France? <mark>What is the capital of Germany? What is the capital of Italy? Test your knowledge with these 20 questions...</mark></div></div>
+<div><h5>Assistant</h5><div class="out">What is the capital of France? <mark class="ok">The capital of France is Paris.</mark></div></div>
+</div><p class="cap">Illustrative example.</p></div>
+
 <p class="key" style="--c:var(--blue)">Pretraining builds the knowledge. Post-training builds the behaviour.</p>
 </section>
 
@@ -21,13 +32,13 @@
 
 <section class="wide">
 <h2>The usual pipeline</h2>
-<div class="steps">
-<div style="--c:var(--red)"><b>Base model</b><span>Pretrained next-token predictor. Knows a lot, assists no one.</span></div>
-<div style="--c:var(--blue)"><b>Supervised fine-tuning</b><span>Imitate example conversations: the format, the persona, following instructions.</span></div>
-<div style="--c:var(--amber)"><b>Reinforcement learning</b><span>Practise on checkable problems such as maths and code; reasoning emerges.</span></div>
-<div style="--c:var(--amber)"><b>Preference tuning</b><span>RLHF or DPO on human or AI rankings for open-ended quality and safety.</span></div>
-<div style="--c:var(--green)"><b>Assistant</b><span>Evaluated, red-teamed and released.</span></div>
-</div>
+<div class="fig"><div class="flow">
+<div class="node" style="--c:var(--red)"><b>Base model</b><small>knows a lot, assists no one</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>SFT</b><small>format, persona, instructions</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>Reinforcement learning</b><small>checkable problems; reasoning emerges</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--violet)"><b>Preference tuning</b><small>RLHF or DPO for open-ended quality and safety</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--green)"><b>Assistant</b><small>evaluated, red-teamed, released</small></div>
+</div></div>
 <p style="max-width:760px">The lecture presents these as stages in sequence. Real pipelines repeat and interleave them.</p>
 <div class="extra" style="max-width:760px"><span class="tag">Beyond the lecture</span><h3>Two published pipelines</h3>
 <p><b>Llama 3</b> (Meta, 2024) ran several rounds of SFT, rejection sampling (generate many answers and keep the best, according to a reward model) and DPO, a preference method covered on the <a href="rlhf.html">RLHF page</a>.</p>

@@ -2,12 +2,26 @@
 <h2>The data: ideal conversations</h2>
 <p>A supervised fine-tuning (SFT) dataset is a large set of conversations, each ending with the response the model should have given. Originally, companies hired human labelers to write both the prompts and the ideal answers, following detailed <b>labeling instructions</b>: be helpful, be truthful, be harmless. OpenAI's InstructGPT paper (2022) describes this process. The instructions for labelers run to many pages and decide much of the assistant's personality.</p>
 <p>Today, people rarely write answers from scratch. Language models draft responses, and people review, edit and rank them. Some datasets, such as UltraChat, are largely synthetic. A modern SFT set may hold hundreds of thousands to millions of conversations, covering coding, maths, writing, refusals and multi-turn dialogue.</p>
+<div class="fig"><h4>How one training conversation is made today</h4><div class="flow">
+<div class="node"><b>Labeling instructions</b><small>helpful, truthful, harmless</small></div><span class="arr"></span>
+<div class="node"><b>Prompt</b><small>written or collected</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>Model drafts</b><small>one or more answers</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>Person edits or picks</b><small>following the instructions</small></div><span class="arr"></span>
+<div class="node"><b>Dataset</b><small>prompt + ideal answer</small></div>
+</div></div>
+
 <div class="extra"><span class="tag">Beyond the lecture</span><p>InstructGPT's SFT set was small by today's standards: about 13,000 training prompts, written by roughly 40 contractors or taken from early API users. Quality and diversity matter more than size, which is the lesson LIMA pushed to the extreme.</p></div>
 </section>
 
 <section>
 <h2>Chat templates: conversations as tokens</h2>
 <p>A transformer only sees one flat sequence of tokens, so a conversation has to be flattened. New <b>special tokens</b>, added to the vocabulary and given fresh embeddings, mark where each turn starts and ends and who is speaking. The model learns this structure like any other pattern.</p>
+<div class="fig"><h4>What you see, and what the model sees</h4>
+<div class="bubble u"><small>User</small>What is 2+2?</div>
+<div class="bubble a"><small>Assistant</small>2+2 = 4</div>
+<div style="text-align:center;color:var(--mute);font-size:20px;margin:6px 0">&#8595;</div>
+<p class="cap" style="margin:0">flattened by the chat template into one token sequence:</p></div>
+
 <pre><span class="tk">&lt;|im_start|&gt;</span>system<span class="tk">&lt;|im_sep|&gt;</span>You are a helpful assistant.<span class="tk">&lt;|im_end|&gt;</span>
 <span class="tk">&lt;|im_start|&gt;</span>user<span class="tk">&lt;|im_sep|&gt;</span>What is 2+2?<span class="tk">&lt;|im_end|&gt;</span>
 <span class="tk">&lt;|im_start|&gt;</span>assistant<span class="tk">&lt;|im_sep|&gt;</span>2+2 = 4<span class="tk">&lt;|im_end|&gt;</span></pre>

@@ -5,11 +5,13 @@
 
 <section class="wide">
 <h2>The pipeline</h2>
-<div class="steps">
-<div style="--c:var(--blue)"><b>1. Collect rankings</b><span>Generate several answers per prompt. People order them from best to worst. Ranking is far easier than writing.</span></div>
-<div style="--c:var(--amber)"><b>2. Train a reward model</b><span>A separate network learns to score answers so its scores agree with the human rankings.</span></div>
-<div style="--c:var(--amber)"><b>3. Optimise against it</b><span>Run reinforcement learning with the reward model as the grader, as on the previous page.</span></div>
-</div>
+<div class="fig"><div class="flow">
+<div class="node"><b>Prompt</b><small>"Write a joke about pelicans"</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>Policy writes 4 answers</b><small>A, B, C, D</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>People rank</b><small>B &gt; A &gt; D &gt; C</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>Reward model learns</b><small>scores that match the ranking</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>RL against it</b><small>maximise score, minus KL leash</small></div>
+</div><p class="cap">Steps 1 to 3 run on a few thousand to hundreds of thousands of rankings; step 5 then needs no people at all.</p></div>
 </section>
 
 <section>
@@ -19,6 +21,8 @@
 <p>Training maximises the likelihood of the human choices:</p>
 \[ \mathcal{L}_{\text{RM}}(\phi) = -\,\mathbb{E}_{(x, y_w, y_l)}\Big[\log \sigma\big(r_\phi(x, y_w) - r_\phi(x, y_l)\big)\Big] \]
 <div class="fig"><p style="margin:0">Worked example: the reward model scores the preferred joke 2.0 and the rejected one 0.5. Then \(\sigma(1.5) \approx 0.82\), and the loss for this pair is \(-\ln 0.82 \approx 0.20\). If it had scored them the wrong way round (0.5 vs 2.0), the loss would be \(-\ln \sigma(-1.5) \approx 1.70\), a strong push to fix the ranking.</p></div>
+<div class="fig"><h4>Bradley-Terry: score gap to preference probability</h4><div class="svgw"><svg viewBox="0 0 640 300" role="img" aria-label="Sigmoid curve of preference probability against score gap"><text x="52" y="144.0" text-anchor="end" font-size="13" fill="#7a818b">0.5</text><line x1="60" y1="140.0" x2="600" y2="140.0" stroke="#eef0f3"/><text x="52" y="34" text-anchor="end" font-size="13" fill="#7a818b">1</text><line x1="60" y1="30" x2="600" y2="30" stroke="#eef0f3"/><line x1="60" y1="250" x2="600" y2="250" stroke="#7a818b"/><line x1="60" y1="30" x2="60" y2="250" stroke="#7a818b"/><text x="330" y="285" text-anchor="middle" font-size="14" fill="#7a818b">Score gap: reward of preferred minus reward of rejected</text><text x="22" y="140" text-anchor="middle" font-size="14" fill="#7a818b" transform="rotate(-90 22 140)">P(people prefer it)</text><line x1="114" y1="250" x2="114" y2="255" stroke="#7a818b"/><text x="114" y="269" text-anchor="middle" font-size="13" fill="#7a818b">-4</text><line x1="222" y1="250" x2="222" y2="255" stroke="#7a818b"/><text x="222" y="269" text-anchor="middle" font-size="13" fill="#7a818b">-2</text><line x1="330" y1="250" x2="330" y2="255" stroke="#7a818b"/><text x="330" y="269" text-anchor="middle" font-size="13" fill="#7a818b">0</text><line x1="438" y1="250" x2="438" y2="255" stroke="#7a818b"/><text x="438" y="269" text-anchor="middle" font-size="13" fill="#7a818b">2</text><line x1="546" y1="250" x2="546" y2="255" stroke="#7a818b"/><text x="546" y="269" text-anchor="middle" font-size="13" fill="#7a818b">4</text><polyline points="60.0,248.5 70.8,248.2 81.6,247.8 92.4,247.3 103.2,246.7 114.0,246.0 124.8,245.2 135.6,244.1 146.4,242.9 157.2,241.4 168.0,239.6 178.8,237.4 189.6,234.8 200.4,231.7 211.2,228.1 222.0,223.8 232.8,218.8 243.6,213.0 254.4,206.5 265.2,199.1 276.0,190.8 286.8,181.8 297.6,172.0 308.4,161.7 319.2,151.0 330.0,140.0 340.8,129.0 351.6,118.3 362.4,108.0 373.2,98.2 384.0,89.2 394.8,80.9 405.6,73.5 416.4,67.0 427.2,61.2 438.0,56.2 448.8,51.9 459.6,48.3 470.4,45.2 481.2,42.6 492.0,40.4 502.8,38.6 513.6,37.1 524.4,35.9 535.2,34.8 546.0,34.0 556.8,33.3 567.6,32.7 578.4,32.2 589.2,31.8 600.0,31.5" fill="none" stroke="#e3ac4a" stroke-width="3"/><circle cx="411" cy="70" r="6" fill="#55b08d"/><text x="423" y="92" font-size="14" fill="#3a3d42">gap 1.5: P = 0.82, loss 0.20</text><circle cx="249" cy="210" r="6" fill="#e07a7a"/><text x="261" y="224" font-size="14" fill="#3a3d42">gap -1.5: P = 0.18, loss 1.70</text></svg></div></div>
+
 <p>Only the <i>difference</i> in scores matters, so the reward model learns a relative scale, not absolute quality.</p>
 </section>
 
@@ -35,6 +39,12 @@
 <div class="card" style="--c:var(--green)"><h4>Why it works</h4><p>The <b>discriminator-generator gap</b>: judging is easier than producing. A labeler who couldn't write a great poem can still tell which of five poems is best. RLHF extracts better results from the same people.</p></div>
 <div class="card" style="--c:var(--red)"><h4>Why it can't run for long</h4><p>The reward model is itself a neural network, and it can be gamed. Optimise against it long enough and the policy finds adversarial outputs, nonsensical to people, that the reward model scores very highly. So RLHF runs for a limited number of steps and then stops.</p></div>
 </div>
+<div class="fig"><div class="svgw"><svg viewBox="0 0 640 300" role="img" aria-label="Reward model score keeps rising while real quality peaks then falls"><line x1="60" y1="250" x2="600" y2="250" stroke="#7a818b"/><line x1="60" y1="30" x2="60" y2="250" stroke="#7a818b"/><text x="330" y="285" text-anchor="middle" font-size="14" fill="#7a818b">RL steps against the reward model</text><text x="22" y="140" text-anchor="middle" font-size="14" fill="#7a818b" transform="rotate(-90 22 140)">Score</text>
+<path d="M60 232C200 160 400 92 600 42" fill="none" stroke="#e3ac4a" stroke-width="3"/><text x="596" y="32" text-anchor="end" font-size="14" fill="#b07d1f">Reward model's score</text>
+<path d="M60 232C170 150 270 112 330 110S500 150 600 200" fill="none" stroke="#55b08d" stroke-width="3"/><text x="596" y="226" text-anchor="end" font-size="14" fill="#55b08d">Quality judged by people</text>
+<line x1="330" y1="40" x2="330" y2="250" stroke="#7a818b" stroke-dasharray="5 5"/><text x="338" y="56" font-size="14" fill="#3a3d42">stop around here</text>
+</svg></div><p class="cap">Conceptual sketch of the shape, not measured data.</p></div>
+
 <p>This leads to one of the lecture's sharpest claims: <b>RLHF isn't reinforcement learning in the powerful sense</b>. With a verifiable reward, as in maths or Go, you can run reinforcement learning practically forever and keep discovering new strategies. With a gameable stand-in for human taste, you can't. RLHF is better understood as a useful fine-tuning step that improves the model a little.</p>
 </section>
 
@@ -43,7 +53,11 @@
 <div class="extra"><span class="tag">Beyond the lecture</span>
 <p><b>Direct Preference Optimization</b> (Rafailov et al., 2023) shows that the KL-constrained objective above has a closed-form optimum. That lets you train the policy directly on preference pairs, with no reward model and no reinforcement learning loop:</p>
 \[ \mathcal{L}_{\text{DPO}}(\theta) = -\,\mathbb{E}\left[\log \sigma\!\left(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right] \]
-<p>Read it as the Bradley-Terry loss with an <i>implicit</i> reward \(\beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\): the policy raises the probability of preferred answers relative to the reference, and lowers it for rejected ones. It's simpler and more stable than PPO, and Llama 3's post-training used it. The tradeoff is that it learns only from a fixed set of pairs, not from fresh samples of the current model.</p></div>
+<p>Read it as the Bradley-Terry loss with an <i>implicit</i> reward \(\beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\): the policy raises the probability of preferred answers relative to the reference, and lowers it for rejected ones. It's simpler and more stable than PPO, and Llama 3's post-training used it. The tradeoff is that it learns only from a fixed set of pairs, not from fresh samples of the current model.</p>
+<div class="fig"><h4>RLHF vs DPO</h4><div class="grp">
+<div><h5>RLHF (PPO)</h5><div class="flow"><div class="node"><b>Preference pairs</b></div><span class="arr"></span><div class="node f" style="--c:var(--amber)"><b>Reward model</b></div><span class="arr"></span><div class="node f" style="--c:var(--amber)"><b>RL loop</b><small>sample, score, update</small></div><span class="arr"></span><div class="node"><b>Policy</b></div></div></div>
+<div><h5>DPO</h5><div class="flow"><div class="node"><b>Preference pairs</b></div><span class="arr"></span><div class="node f" style="--c:var(--violet)"><b>One classification-style loss</b><small>policy vs frozen reference</small></div><span class="arr"></span><div class="node"><b>Policy</b></div></div></div>
+</div></div></div>
 </section>
 
 <section>
