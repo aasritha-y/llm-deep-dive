@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reinforcement learning | LLM Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
+<h1>Reinforcement learning on checkable problems</h1>
+<p class="lede">The model practises on problems with known answers and is pushed toward whatever reasoning got there. This is where thinking models come from.</p>
+<p class="meta">Stage 2b: reinforcement learning. Chapter 6 of 9, about 4 min read.</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)" aria-current="page"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#why-imitation-isn-t-enough">Why imitation isn't enough</a></li><li><a href="#the-loop">The loop</a></li><li><a href="#the-maths-briefly">The maths, briefly</a></li><li><a href="#where-the-answers-come-from">Where the answers come from</a></li><li><a href="#thinking-emerges-deepseek-r1">Thinking emerges: DeepSeek-R1</a></li><li><a href="#beyond-the-teacher-alphago">Beyond the teacher: AlphaGo</a></li></ul></nav>
+</details>
+<article class="post">
+<section>
+<h2 id="why-imitation-isn-t-enough">Why imitation isn't enough</h2>
+<p>Karpathy compares training to a school textbook:</p>
+<div class="steps">
+<div style="--c:var(--red)"><b>Exposition</b><span>The chapter text, read for background knowledge. This is pretraining.</span></div>
+<div style="--c:var(--blue)"><b>Worked examples</b><span>An expert's full solutions, to imitate. This is SFT.</span></div>
+<div style="--c:var(--amber)"><b>Practice problems</b><span>Only the final answer is given; you find your own way. This is reinforcement learning.</span></div>
+</div>
+<p>The weakness of SFT is that a labeler writing a solution doesn't know which steps are easy or hard <i>for the model</i>. Its knowledge is different from theirs. A step that's obvious to the labeler may be too big a leap for one token, and an explanation the model doesn't need wastes tokens. Reinforcement learning lets the model find token sequences that reliably work for it.</p>
+<div class="fig"><h4>Imitation vs practice</h4><div class="sbs">
+<div><h5>SFT: copy this solution</h5><div class="out">The training target is a human's chain of steps, step sizes chosen by the human, whether or not they suit the model.</div></div>
+<div><h5>RL: find any path that works</h5><div class="out">Only the final answer is checked. The model keeps the step sizes and strategies that get it there most often.</div></div>
+</div></div>
+
+</section>
+
+<section class="wide">
+<h2 id="the-loop">The loop</h2>
+<div class="fig" style="max-width:760px"><div class="svgw"><svg viewBox="0 0 640 280" role="img" aria-label="Reinforcement learning loop"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a818b"/></marker></defs>
+<g font-size="15" text-anchor="middle">
+<rect x="40" y="30" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="140" y="58" font-weight="700" fill="#3a3d42">The model (policy)</text><text x="140" y="78" font-size="13" fill="#7a818b">current weights</text>
+<rect x="400" y="30" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="500" y="58" font-weight="700" fill="#3a3d42">1. Sample</text><text x="500" y="78" font-size="13" fill="#7a818b">many solutions per prompt</text>
+<rect x="400" y="186" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="500" y="214" font-weight="700" fill="#3a3d42">2. Check</text><text x="500" y="234" font-size="13" fill="#7a818b">reward 1 if right, else 0</text>
+<rect x="40" y="186" width="200" height="64" rx="10" fill="#faf9f7" stroke="#e3ac4a" stroke-width="2"/><text x="140" y="214" font-weight="700" fill="#3a3d42">3. Reinforce</text><text x="140" y="234" font-size="13" fill="#7a818b">raise winners, lower losers</text>
+<text x="320" y="145" font-size="14" fill="#7a818b">4. repeat over thousands of prompts</text>
+</g>
+<g stroke="#7a818b" stroke-width="2" fill="none" marker-end="url(#ah)"><path d="M244 62H394"/><path d="M500 98V180"/><path d="M396 218H246"/><path d="M140 182V100"/></g>
+</svg></div></div>
+<p style="max-width:760px">No one tells the model <i>how</i> to solve the problem. Only the outcome is graded. Any strategy that raises the hit rate gets reinforced, including ones no human wrote down.</p>
+<div class="fig" style="max-width:760px"><h4>How the mix of strategies shifts</h4><div class="grp">
+<div><h5>Before reinforcement learning</h5><div class="bars">
+<div class="bar" style="--c:var(--grey)"><b>Answer at once</b><span style="width:40%"></span><em>40%</em></div>
+<div class="bar" style="--c:var(--grey)"><b>Step by step</b><span style="width:35%"></span><em>35%</em></div>
+<div class="bar" style="--c:var(--grey)"><b>Steps + re-check</b><span style="width:25%"></span><em>25%</em></div>
+</div></div>
+<div><h5>After many rounds</h5><div class="bars">
+<div class="bar" style="--c:var(--amber)"><b>Answer at once</b><span style="width:5%"></span><em>5%</em></div>
+<div class="bar" style="--c:var(--amber)"><b>Step by step</b><span style="width:30%"></span><em>30%</em></div>
+<div class="bar" style="--c:var(--amber)"><b>Steps + re-check</b><span style="width:65%"></span><em>65%</em></div>
+</div></div>
+</div><p class="cap">How often the model uses each approach, if re-checking succeeds most often. Numbers are illustrative.</p></div>
+
+</section>
+
+<section>
+<h2 id="the-maths-briefly">The maths, briefly</h2>
+<p>Treat the model as a <b>policy</b> \(\pi_\theta(y \mid x)\): given prompt \(x\), it produces a whole response \(y\). The goal is to maximise expected reward:</p>
+\[ J(\theta) = \mathbb{E}_{y \sim \pi_\theta(\cdot \mid x)}\big[R(x, y)\big] \]
+<p>The <b>policy gradient</b> gives a usable estimate of how to improve it. Push up the log-probability of each sampled response, in proportion to how much better than average it did:</p>
+\[ \nabla_\theta J \approx \frac{1}{G}\sum_{i=1}^{G} A_i \, \nabla_\theta \log \pi_\theta(y_i \mid x), \qquad A_i = R(x, y_i) - b \]
+<p>Here \(b\) is a baseline, such as the average reward, so the model learns from relative success. Since \(\log \pi_\theta(y \mid x) = \sum_t \log \pi_\theta(y_t \mid x, y_{&lt;t})\), the update raises or lowers every token of the response. Compare SFT: there every target token gets weight 1. Here the weight is the advantage, and the targets are the model's own samples.</p>
+<div class="extra"><span class="tag">Beyond the lecture</span><h3>GRPO, the algorithm behind DeepSeek-R1</h3>
+<p>Group Relative Policy Optimization uses the group of samples itself as the baseline. For \(G\) responses to the same prompt with rewards \(r_1,\dots,r_G\):</p>
+\[ A_i = \frac{r_i - \operatorname{mean}(r_{1..G})}{\operatorname{std}(r_{1..G})} \]
+<div class="fig"><div class="scroll"><table>
+<thead><tr><th>Sample</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th></tr></thead>
+<tbody><tr><td>Reward (right = 1)</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><td>Advantage</td><td class="n">+1</td><td class="n">−1</td><td class="n">−1</td><td class="n">+1</td></tr></tbody></table></div>
+<p class="cap">Mean 0.5, standard deviation 0.5. If all four are right or all four wrong, every advantage is 0 and the prompt teaches nothing, which is why problems of the right difficulty matter.</p></div>
+<p>Unlike PPO, the older standard algorithm, GRPO needs no separate value network to estimate the baseline. Both add safeguards: a clipped update so that no single step moves the policy too far, and a KL penalty that keeps it close to a reference model (explained on the <a href="rlhf.html">RLHF page</a>).</p></div>
+</section>
+
+<section>
+<h2 id="where-the-answers-come-from">Where the answers come from</h2>
+<p>Reinforcement learning on reasoning needs <b>verifiable rewards</b>: tasks where a program can check the outcome without a human.</p>
+<ul>
+<li><b>Maths</b> with a known final answer, from textbooks, competitions and curated sets. The checker compares the final number or expression.</li>
+<li><b>Code</b> with unit tests. The reward is whether the tests pass.</li>
+<li><b>Generated problems</b> whose answer is known because a program constructed them, such as logic puzzles or arithmetic.</li>
+</ul>
+<div class="extra"><span class="tag">Beyond the lecture</span><h3>When the answer key is wrong</h3>
+<p>Answer keys contain mistakes, so pipelines defend against them. Problems no sample ever solves are often mislabeled and get dropped or reviewed. Problems every sample solves teach nothing (zero advantage). Keys that strong models consistently contradict get flagged. Random noise mostly averages out over many problems. Systematic errors don't, and the model learns them.</p>
+<p>The bigger danger is <b>reward hacking</b>: the model exploits a weak checker, for example by writing code that special-cases the tests. DeepSeek-R1 used simple rule-based rewards, for answer accuracy and for keeping its reasoning inside think tags, partly because learned reward models are easier to game.</p></div>
+</section>
+
+<section>
+<h2 id="thinking-emerges-deepseek-r1">Thinking emerges: DeepSeek-R1</h2>
+<p>The lecture highlights the DeepSeek-R1 paper (2025) as the first public, detailed account of this at scale. During reinforcement learning on maths problems, accuracy climbed steadily, and so did the <b>length of responses</b>. The model began to re-check its work, try other approaches, and write phrases like "wait, let me re-evaluate this step". Nobody put those habits in the data. They emerged because they led to correct answers more often.</p>
+<p>These are <b>thinking</b> or <b>reasoning models</b>: OpenAI's o-series, DeepSeek-R1, and Gemini's thinking models. They produce a long chain of thought before answering. Use them for hard maths, code and logic. For simple factual or writing questions, a regular model is faster and does about as well.</p>
+</section>
+
+<section>
+<h2 id="beyond-the-teacher-alphago">Beyond the teacher: AlphaGo</h2>
+<p>DeepMind's AlphaGo shows why reinforcement learning matters. A Go model trained only to imitate expert humans improves and then plateaus below the best players: imitation can't exceed what it imitates. Trained with reinforcement learning to win, AlphaGo surpassed top humans, and played the famous <b>move 37</b>, a move human experts would very rarely make, which turned out to be brilliant.</p>
+<div class="fig"><div class="svgw"><svg viewBox="0 0 640 300" role="img" aria-label="Imitation plateaus below the best humans; reinforcement learning surpasses them"><line x1="60" y1="250" x2="600" y2="250" stroke="#7a818b"/><line x1="60" y1="30" x2="60" y2="250" stroke="#7a818b"/><text x="330" y="285" text-anchor="middle" font-size="14" fill="#7a818b">Training time</text><text x="22" y="140" text-anchor="middle" font-size="14" fill="#7a818b" transform="rotate(-90 22 140)">Playing strength</text>
+<line x1="60" y1="110" x2="600" y2="110" stroke="#7a818b" stroke-dasharray="6 5"/><text x="596" y="102" text-anchor="end" font-size="14" fill="#7a818b">Best human players</text>
+<path d="M60 245C150 180 250 138 600 130" fill="none" stroke="#6b97ea" stroke-width="3"/><text x="596" y="152" text-anchor="end" font-size="14" fill="#6b97ea">Imitating experts</text>
+<path d="M60 245C220 232 320 150 600 48" fill="none" stroke="#e3ac4a" stroke-width="3"/><text x="420" y="70" text-anchor="end" font-size="14" fill="#b07d1f">Reinforcement learning</text>
+</svg></div><p class="cap">Conceptual sketch of the shape, not measured data.</p></div>
+
+<p>The open question Karpathy raises is what move 37 looks like for language models: reasoning strategies, or even internal ways of thinking, that no human would write down. Go is a closed game, though. Open-ended reasoning across all domains is much harder to reward.</p>
+</section>
+<nav class="nextprev" aria-label="Previous and next"><a class="p" href="limits.html"><small>Previous</small><b>Hallucination and limits</b></a><a class="n" href="rlhf.html"><small>Next</small><b>RLHF and preferences</b></a></nav>
+</article>
+</div>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<script>
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+</script>
+</body>
+</html>

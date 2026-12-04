@@ -3,414 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LLM Deep Dive Map</title>
+<title>LLM Deep Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-/* VOICE everyday learning: clear, confident, a study guide a colleague would keep open
-   IDEA a transit map: the lecture is one journey, each training stage its own coloured line, each concept a station
-   PICTURE large metro map from internet text to your prompt; every station links to its section, and the line carries down the page
-   COLOUR white (night #0e1116), black ink; red pretraining, blue fine-tuning, amber reinforcement learning, green using it
-   TYPE Figtree 800 + Figtree
-   LAYOUT title and lede across the top, map full width beneath; sections hang off their coloured line; below 960px the map turns vertical with notes */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#4a5260,#a9b1bd);--rule:light-dark(#e3e6ea,#262c35);--panel:light-dark(#f4f5f7,#161b22);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400;--green:#00a05a}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
-a{color:inherit;text-decoration-color:var(--blue);text-underline-offset:3px}
-a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
-.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1240px;margin:0 auto}
-h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
-h1{font-size:clamp(34px,5vw,52px);max-width:16ch}
-h2{font-size:clamp(28px,3.4vw,40px);display:flex;gap:14px;align-items:center}
-h3{font-size:22px;line-height:1.2}
-p{margin:.6em 0;max-width:68ch}
-.lede{font-size:19px;color:var(--mute);max-width:60ch;margin-top:14px}
-.hero{padding-bottom:20px}
-.fig{position:relative;min-height:240px;margin-top:20px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fig text{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
-.fig a:focus-visible circle{stroke:var(--ink)}
-.legend{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;padding:0;margin:18px 0 0;font-size:15px;color:var(--mute)}
-.legend i{display:inline-block;width:26px;height:8px;border-radius:4px;background:var(--c);margin-right:8px;vertical-align:middle}
-.toc{display:flex;gap:6px;border-block:1px solid var(--rule);background:var(--bg);padding:8px max(5vw,16px);z-index:5;overflow-x:auto}
-.toc a{flex:none;text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:22px;min-height:44px;display:flex;align-items:center;gap:8px}
-.toc a:hover{background:var(--panel)}
-.toc a i,.roundel{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
-.roundel{width:26px;height:26px;border:6px solid var(--c);background:var(--bg)}
-@media(min-width:900px){.toc{position:sticky;top:0}}
-.sum{font-size:19px;margin:14px 0 30px}
-.line{--gut:30px;border-left:8px solid var(--c);padding-left:var(--gut);margin-left:9px}
-.stop{padding-bottom:40px}
-.stop:last-child{padding-bottom:4px}
-.stop h3{position:relative;margin-bottom:6px}
-.stop h3::before{content:"";position:absolute;left:calc(-1 * var(--gut) - 14px);top:2px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:5px solid var(--c)}
-.two{display:grid;gap:24px}
-@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px}
-.panel h4{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--mute)}
-.note{font-size:14px;color:var(--mute);margin:10px 0 0}
-ul.plain{padding-left:1.1em;margin:.4em 0}
-ul.plain li{margin:.3em 0}
-.funnel{display:grid;gap:6px}
-.funnel div{border-radius:8px;padding:8px 12px;font-size:15px;background:color-mix(in srgb,var(--red) calc(var(--k) * 1%),var(--panel));color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.chip{font:600 16px/1 ui-monospace,Menlo,monospace;padding:8px 10px;border-radius:6px;background:var(--bg);border:2px solid var(--c,var(--red));white-space:pre}
-.chip.new{animation:pop .35s ease-out}
-@keyframes pop{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.chip.new{animation:none}html{scroll-behavior:auto}}
-.bars{display:grid;gap:6px;margin:12px 0}
-.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
-.bar b{font:600 15px ui-monospace,Menlo,monospace}
-.bar span{height:14px;border-radius:7px;background:var(--red)}
-.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
-button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
-button.ghost{background:transparent;color:var(--ink)}
-button:disabled{opacity:.4;cursor:default}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-table{border-collapse:collapse;width:100%;font-size:16px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
-th{font-weight:600;color:var(--mute);font-size:14px}
-td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-pre{overflow-x:auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px;font:14px/1.6 ui-monospace,Menlo,monospace;margin:8px 0}
-.tok{color:var(--blue);font-weight:700}
-.books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.book{border-radius:10px;padding:14px;border-top:10px solid var(--c);background:var(--panel)}
-.book b{display:block;font-size:17px}
-.book span{font-size:14px;color:var(--mute)}
-.mem{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.mem div{border:2px solid var(--blue);border-radius:10px;padding:14px}
-.mem div:last-child{background:color-mix(in srgb,var(--blue) 12%,var(--bg))}
-.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.vs .panel{border-left:6px solid var(--c)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:8px}
-.card{border:1px solid var(--rule);border-radius:12px;padding:16px;background:var(--bg)}
-.card q{display:block;font-weight:800;font-size:18px;line-height:1.25;margin-bottom:8px;quotes:none}
-.card p{font-size:15px;margin:.4em 0}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:12px 0}
-.cell{aspect-ratio:1;border-radius:6px;background:var(--bg);border:2px dashed var(--rule);display:grid;place-items:center;font-size:13px;color:var(--mute)}
-.cell.ok{background:var(--green);border:2px solid var(--green);color:#fff}
-.cell.no{background:transparent;border:2px solid var(--red);color:var(--red)}
-.meter{height:16px;border-radius:8px;background:var(--rule);overflow:hidden}
-.meter span{display:block;height:100%;background:var(--amber);transition:width .4s}
-.stat{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin:10px 0 6px}
-.stat b{font-variant-numeric:tabular-nums}
-footer{border-top:1px solid var(--rule);color:var(--mute);font-size:15px}
-@media(max-width:600px){.line{--gut:20px}.books{grid-template-columns:1fr}.bar{grid-template-columns:5.5em minmax(0,1fr) 3em}table{font-size:14px}th,td{padding:7px 5px}.grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="band hero">
-<div class="wrap">
-<h1>How an LLM like ChatGPT gets made</h1>
-<p class="lede">A station-by-station guide to Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a>: three stages of training, then what they mean each time you type a prompt.</p>
-<div class="fig" id="mapfig"><svg id="map" role="img" aria-label="Transit map of the lecture: pretraining, supervised fine-tuning, reinforcement learning, then using the model"></svg></div>
-<ul class="legend">
-<li><i style="--c:var(--red)"></i>Pretraining: learn the internet</li>
-<li><i style="--c:var(--blue)"></i>Supervised fine-tuning: become an assistant</li>
-<li><i style="--c:var(--amber)"></i>Reinforcement learning: practise and think</li>
-<li><i style="--c:var(--green)"></i>Using it well</li>
-</ul>
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
+<h1>How ChatGPT-style models are trained</h1>
+<p class="lede">A study guide to Andrej Karpathy's lecture Deep Dive into LLMs like ChatGPT, with most of the depth spent on post-training: how a raw text predictor becomes an assistant.</p>
+<p class="meta">The whole route. Chapter 1 of 9, about 2 min read.</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)" aria-current="page"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#the-route">The route</a></li><li><a href="#the-whole-story-in-one-paragraph">The whole story in one paragraph</a></li><li><a href="#where-the-effort-goes">Where the effort goes</a></li><li><a href="#how-to-read-this-guide">How to read this guide</a></li></ul></nav>
+</details>
+<article class="post">
+<section class="wide">
+<h2 id="the-route">The route</h2>
+<div class="fig"><h4>The whole pipeline</h4><div class="flow">
+<div class="node f" style="--c:var(--grey)"><b>Internet text</b><small>~15T tokens</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--red)"><b>Pretraining</b><small>predict the next token</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--red)"><b>Base model</b><small>document simulator</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>SFT</b><small>imitate ideal chats</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>RL and RLHF</b><small>practise, then polish</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--green)"><b>Assistant</b><small>what you chat with</small></div>
+</div><p class="cap">Everything right of the base model is post-training, the focus of this guide.</p></div>
+
+<div class="map">
+<a href="pretraining.html" style="--c:var(--red)"><i></i><b>Pretraining in brief</b><span>Web data, tokens, the next-token loss, sampling and temperature, and what a base model is.</span></a>
+<a href="post-training.html" style="--c:var(--blue)"><i></i><b>What post-training is</b><span>Post-training vs fine-tuning, the usual pipeline, and what post-training can and cannot change.</span></a>
+<a href="sft.html" style="--c:var(--blue)"><i></i><b>Supervised fine-tuning</b><span>Conversation datasets, chat templates and special tokens, loss masking, and "who you are really talking to".</span></a>
+<a href="limits.html" style="--c:var(--blue)"><i></i><b>Hallucination, tools and blind spots</b><span>Why models make things up, the two fixes, no persistent self, tokens to think, spelling, jagged intelligence.</span></a>
+<a href="rl.html" style="--c:var(--amber)"><i></i><b>Reinforcement learning</b><span>Practice on checkable problems, the policy gradient, GRPO, where the answers come from, DeepSeek-R1 and AlphaGo.</span></a>
+<a href="rlhf.html" style="--c:var(--amber)"><i></i><b>RLHF, reward models and DPO</b><span>Preference data, the Bradley-Terry loss, the KL penalty, reward hacking, and training without a reward model.</span></a>
+<a href="methods.html" style="--c:var(--blue)"><i></i><b>Which weights change</b><span>Full fine-tuning vs LoRA and QLoRA, layer by layer, memory cost, and forgetting.</span></a>
+<a href="summary.html" style="--c:var(--green)"><i></i><b>Putting it together</b><span>From keypress to answer, three mental models, choosing a model, what is next, glossary.</span></a>
 </div>
-</header>
+</section>
 
-<nav class="toc" aria-label="Sections">
-<a href="#pretraining"><i style="--c:var(--red)"></i>Pretraining</a>
-<a href="#sft"><i style="--c:var(--blue)"></i>Fine-tuning</a>
-<a href="#stumbles"><i style="--c:var(--blue)"></i>Why it stumbles</a>
-<a href="#rl"><i style="--c:var(--amber)"></i>Reinforcement learning</a>
-<a href="#use"><i style="--c:var(--green)"></i>Using it</a>
-</nav>
+<section>
+<h2 id="the-whole-story-in-one-paragraph">The whole story in one paragraph</h2>
+<p><b>Pretraining</b> teaches a transformer to predict the next token across a large part of the internet. The result, a <b>base model</b>, is a document simulator: it continues text, but it isn't an assistant. <b>Post-training</b> reshapes it. <b>Supervised fine-tuning</b> trains it on example conversations until it imitates a helpful assistant. <b>Reinforcement learning</b> lets it practise on problems with checkable answers until it finds reasoning strategies that work, which is where "thinking" models come from. <b>RLHF</b> tunes it toward what people prefer on open-ended tasks that have no answer key.</p>
+</section>
 
-<section class="band" id="pretraining"><div class="wrap">
-<h2><span class="roundel" style="--c:var(--red)"></span>Pretraining: squeeze the internet into a network</h2>
-<p class="sum">The model reads an enormous amount of web text and learns a single skill: guess the next piece of text. Everything else is built on top of this. It is the slowest and most expensive stage, taking months on thousands of GPUs.</p>
-<div class="line" style="--c:var(--red)">
-
-<div class="stop" id="data"><h3>Download and clean the internet</h3>
-<div class="two">
-<div><p>Datasets such as FineWeb start from Common Crawl, a public archive of billions of web pages, and then filter them aggressively. The aim is a large, varied collection of high-quality documents.</p>
-<p>The result is about <b>44 TB</b> of text, roughly <b>15 trillion tokens</b>. That's big, but it would fit on a few hard drives. The internet's text is smaller than it sounds.</p></div>
-<div class="funnel" aria-label="Filtering steps">
-<div style="--k:6">Raw crawled web pages</div>
-<div style="--k:12">Block sites on lists of spam, malware, adult and racist content</div>
-<div style="--k:18">Extract the readable text from the HTML</div>
-<div style="--k:24">Keep pages that are mostly English (FineWeb's choice)</div>
-<div style="--k:30">Remove duplicate pages</div>
-<div style="--k:36">Strip personal information such as addresses</div>
-<div style="--k:46"><b>Clean text, ready for tokenizing</b></div>
-</div></div></div>
-
-<div class="stop" id="tokens"><h3>Turn text into tokens</h3>
-<div class="two">
-<div><p>A neural network needs a fixed set of symbols. Text becomes bytes, and then <b>byte pair encoding</b> repeatedly merges the most common neighbouring pairs into new symbols. This shortens the sequence while growing the vocabulary.</p>
-<p>GPT-4 ends up with <b>100,277</b> possible tokens. A token is usually a common word, a word piece, or a word with its leading space attached.</p></div>
-<div class="panel"><h4>One sentence, split into tokens</h4>
-<div class="chips"><span class="chip">The</span><span class="chip"> cat</span><span class="chip"> sat</span><span class="chip"> on</span><span class="chip"> the</span><span class="chip"> mat</span></div>
-<h4 style="margin-top:14px">A less common word can break into pieces</h4>
-<div class="chips"><span class="chip">str</span><span class="chip">aw</span><span class="chip">berry</span></div>
-<p class="note">Illustrative split. Exact pieces vary by tokenizer: try the Tiktokenizer website to see real ones.</p></div>
-</div></div>
-
-<div class="stop" id="training"><h3>Train it to guess the next token</h3>
-<div class="two">
-<div><p>A window of tokens goes in. Out comes a probability for every token in the vocabulary being the next one. That guess is compared with the token that really came next, and billions of parameters are nudged slightly to make the right one more likely. This repeats across trillions of tokens.</p>
-<p>The network is a <b>transformer</b>: one large but fixed mathematical expression. It has no memory beyond the window and does the same amount of work for every token.</p>
-<p>Generating text, called <b>inference</b>, is the same step run forwards: pick a token according to the probabilities, add it, and repeat. Because each pick is random, the same prompt can give different answers.</p></div>
-<div class="panel"><h4>Try sampling, one token at a time</h4>
-<div class="chips" id="ctx"></div>
-<div class="bars" id="dist"></div>
-<div class="btns"><button id="samp">Sample next token</button><button class="ghost" id="sreset">Reset</button></div>
-<p class="note" id="snote">The probabilities are made up for illustration. A real model scores all ~100,000 tokens at every step.</p></div>
-</div></div>
-
-<div class="stop" id="base"><h3>The base model: an internet document simulator</h3>
-<div class="two">
-<div><p>After pretraining you have a <b>base model</b>. It isn't an assistant. It continues whatever text you give it in the style of internet documents, so a question may get more questions back. Karpathy calls it a lossy zip file of the internet.</p>
-<ul class="plain">
-<li><b>Regurgitation:</b> it can recite text it saw many times, like a popular Wikipedia page, almost word for word.</li>
-<li><b>Hallucination:</b> on things it saw little or nothing of, it produces plausible guesses with total confidence.</li>
-<li><b>In-context learning:</b> show a few examples in the prompt, such as English to Korean word pairs, and it continues the pattern.</li>
-<li><b>Prompted assistant:</b> format the prompt as a chat between a person and a helpful AI, and it will play the AI's part.</li>
-</ul></div>
-<div class="panel"><h4>Two base models, five years apart</h4>
+<section class="wide">
+<h2 id="where-the-effort-goes">Where the effort goes</h2>
 <div class="scroll"><table>
-<thead><tr><th></th><th>GPT-2 (2019)</th><th>Llama 3.1 (2024)</th></tr></thead>
+<thead><tr><th>Stage</th><th>Data</th><th>What it mainly learns</th><th>Share of compute</th></tr></thead>
 <tbody>
-<tr><td>Parameters</td><td class="n">1.6 billion</td><td class="n">405 billion</td></tr>
-<tr><td>Training tokens</td><td class="n">~100 billion</td><td class="n">~15 trillion</td></tr>
-<tr><td>Context window</td><td class="n">1,024 tokens</td><td class="n">128,000 tokens</td></tr>
+<tr><td>Pretraining</td><td>Trillions of tokens of filtered web text</td><td>Knowledge, language, patterns of documents</td><td>By far the largest: months on thousands of GPUs</td></tr>
+<tr><td>Supervised fine-tuning</td><td>Tens of thousands to millions of conversations</td><td>Format, persona, following instructions</td><td>Small: hours to days</td></tr>
+<tr><td>Reinforcement learning</td><td>Problems with checkable answers</td><td>Reasoning strategies that reach correct answers</td><td>Growing fast in newer reasoning models</td></tr>
+<tr><td>RLHF and preference tuning</td><td>Human rankings of answers</td><td>Tone, helpfulness and judgement on open tasks</td><td>Small</td></tr>
 </tbody></table></div>
-<p class="note">Karpathy points out that training a GPT-2-sized model now costs a few hundred dollars of rented GPU time, thanks to better data, hardware and software.</p></div>
-</div></div>
-</div></div></section>
+<p class="cap" style="font-size:14px;color:var(--mute)">Shares are qualitative. Labs don't publish exact splits, and the split varies by model.</p>
+</section>
 
-<section class="band" id="sft"><div class="wrap">
-<h2><span class="roundel" style="--c:var(--blue)"></span>Supervised fine-tuning: from simulator to assistant</h2>
-<p class="sum">Swap the internet for a dataset of example conversations and keep training. The model takes on the persona of a helpful assistant, and this stage takes hours, not months.</p>
-<div class="line" style="--c:var(--blue)">
-
-<div class="stop"><h3>Write the ideal conversations</h3>
-<p>Companies hire people to write prompts and ideal answers, following long labeling instructions: be helpful, truthful and harmless. OpenAI's InstructGPT paper describes this process. Today language models usually draft the answers and people edit them, as in datasets like UltraChat. A dataset might hold hundreds of thousands to millions of conversations.</p></div>
-
-<div class="stop"><h3>Encode each chat as tokens</h3>
-<div class="two">
-<div><p>New special tokens mark who is speaking and where each turn ends. The model learns this format like any other text. When you chat, your message is placed in this format, and the model continues from the assistant's turn.</p></div>
-<pre><span class="tok">&lt;|im_start|&gt;</span>user<span class="tok">&lt;|im_sep|&gt;</span>What is 2+2?<span class="tok">&lt;|im_end|&gt;</span>
-<span class="tok">&lt;|im_start|&gt;</span>assistant<span class="tok">&lt;|im_sep|&gt;</span>2+2 = 4<span class="tok">&lt;|im_end|&gt;</span></pre>
-</div></div>
-
-<div class="stop"><h3>Who you are really talking to</h3>
-<p>The central idea of this stage: a ChatGPT-style answer is a <b>statistical simulation of a human labeler</b> following the company's instructions. For a question that isn't in the dataset, you get roughly what a skilled labeler would probably have written, in the style the model learned.</p></div>
-
-<div class="stop"><h3>Hallucinations, and two fixes</h3>
-<div class="two">
-<div><p>Training conversations always answer confidently, so the model learns to answer confidently even about people or facts it has never seen.</p>
-<p><b>Fix 1, teach "I don't know":</b> probe what the model actually knows by asking it questions and checking the answers. Where it gets them wrong, add training examples whose correct answer is a refusal.</p>
-<p><b>Fix 2, give it tools:</b> the model learns to emit a special search token. The search results are pasted into its context window, and it answers from them.</p></div>
-<div class="mem">
-<div><b>Knowledge in the parameters</b><br>A vague recollection, like something you read a month ago.</div>
-<div><b>Knowledge in the context window</b><br>Working memory, like notes in front of you. Pasting in the source material gives better answers.</div>
-</div></div></div>
-
-<div class="stop"><h3>There is no persistent self</h3>
-<p>Each conversation starts from nothing. Asking "who are you" returns whatever the training data or a hidden system message says. Without that, a model may simply repeat the most common answer on the internet, such as claiming to be ChatGPT.</p></div>
-</div></div></section>
-
-<section class="band" id="stumbles"><div class="wrap">
-<h2><span class="roundel" style="--c:var(--blue)"></span>Why a brilliant model still trips</h2>
-<p class="sum">Many odd failures come from two facts. The model does a fixed, small amount of computation per token, and it sees tokens, not letters. Karpathy calls the result Swiss cheese: strong almost everywhere, with random holes.</p>
-<div class="line" style="--c:var(--blue)">
-
-<div class="stop"><h3>Models need tokens to think</h3>
-<p><i>Emily buys 3 apples and 2 oranges. Each orange costs $2. The total cost is $13. What does each apple cost?</i></p>
-<div class="vs">
-<div class="panel" style="--c:var(--red)"><h4>Worse training answer</h4><p>"The answer is $3. This is because 2 oranges at $2 is $4, and $13 minus $4 is $9, divided by 3 is $3."</p><p class="note">The answer comes first, so the whole calculation has to happen inside one token.</p></div>
-<div class="panel" style="--c:var(--green)"><h4>Better training answer</h4><p>"The oranges cost 2 × $2 = $4. That leaves $13 − $4 = $9 for the apples. $9 ÷ 3 = $3. The answer is $3."</p><p class="note">The work is spread across many tokens, each doing a little.</p></div>
+<section>
+<h2 id="how-to-read-this-guide">How to read this guide</h2>
+<p>It's written for readers who already know what a neural network, a gradient and a loss function are. Each page explains the idea in plain words first, then gives the formula. The formulas are stated, not derived.</p>
+<div class="extra"><span class="tag">Beyond the lecture</span><p>Boxes like this add material the video doesn't cover, such as DPO, GRPO, LoRA and loss masking, so you can tell which parts are Karpathy's and which are added context.</p></div>
+<p>The pretraining page is deliberately short. Start with <a href="post-training.html">What post-training is</a> if you already know how base models are trained.</p>
+</section>
+<nav class="nextprev" aria-label="Previous and next"><span></span><a class="n" href="pretraining.html"><small>Next</small><b>Pretraining</b></a></nav>
+</article>
 </div>
-<p>Even better for arithmetic: ask the model to <b>use code</b>. Running a program is far more reliable than mental maths done in tokens.</p></div>
-
-<div class="stop"><h3>Common stumbles and the fix</h3>
-<div class="cards">
-<div class="card"><q>How many r's are in "strawberry"?</q><p><b>Why:</b> it sees a few chunks, not ten letters.</p><p><b>Fix:</b> ask it to use code, or to spell the word out first.</p></div>
-<div class="card"><q>Print every third letter of "ubiquitous"</q><p><b>Why:</b> the same token blindness affects spelling tasks.</p><p><b>Fix:</b> use code.</p></div>
-<div class="card"><q>Which is bigger, 9.11 or 9.9?</q><p><b>Why:</b> models have said 9.11, and it isn't fully understood. One study saw activity linked to Bible verses, where 9:11 comes after 9:9.</p><p><b>Fix:</b> double-check, or use code.</p></div>
-<div class="card"><q>Count the dots in this long row</q><p><b>Why:</b> counting many items in one step is too much work for one token.</p><p><b>Fix:</b> have it copy the input into code and count there.</p></div>
-</div></div>
-</div></div></section>
-
-<section class="band" id="rl"><div class="wrap">
-<h2><span class="roundel" style="--c:var(--amber)"></span>Reinforcement learning: practise until it works</h2>
-<p class="sum">The model attempts problems with checkable answers thousands of times, and training pushes it toward whatever reasoning reached the right answer. This is the newest stage, and it's where "thinking" models come from.</p>
-<div class="line" style="--c:var(--amber)">
-
-<div class="stop"><h3>The textbook analogy</h3>
-<div class="books">
-<div class="book" style="--c:var(--red)"><b>Exposition</b><span>The chapter text. This is pretraining: background knowledge.</span></div>
-<div class="book" style="--c:var(--blue)"><b>Worked examples</b><span>An expert's solutions. This is fine-tuning: imitate the expert.</span></div>
-<div class="book" style="--c:var(--amber)"><b>Practice problems</b><span>Only the final answer is given. This is reinforcement learning: find your own way.</span></div>
-</div></div>
-
-<div class="stop"><h3>Try, check, reinforce</h3>
-<div class="two">
-<div><p>People who write example answers can't know which chain of reasoning works best for the model, because its knowledge differs from theirs. Reinforcement learning lets the model discover this for itself.</p>
-<ul class="plain"><li>Generate many attempts at the same problem.</li><li>Check each final answer against the key.</li><li>Train on the attempts that got it right, so that kind of reasoning becomes more likely.</li><li>Repeat across many thousands of problems.</li></ul></div>
-<div class="panel"><h4>A practice round</h4>
-<div class="grid" id="rlgrid"></div>
-<div class="stat"><span>Chance a single attempt is right</span><b id="rlp"></b></div>
-<div class="meter"><span id="rlbar"></span></div>
-<div class="btns"><button id="rltry">Attempt 24 solutions</button><button class="ghost" id="rlfix" disabled>Reinforce the correct ones</button><button class="ghost" id="rlreset">Reset</button></div>
-<p class="note" id="rlnote">A simplified simulation. Real training updates the network's parameters, not a single success rate.</p></div>
-</div></div>
-
-<div class="stop"><h3>Thinking emerges on its own</h3>
-<p>In the DeepSeek-R1 paper (2025), accuracy on maths problems rose during reinforcement learning, and the answers grew longer. The model began re-checking its work, trying other approaches and writing things like "wait, let me re-evaluate". Nobody wrote those habits into the training data. They emerged because they led to correct answers.</p>
-<p>These are <b>thinking models</b>, such as OpenAI's o-series, DeepSeek-R1 and Gemini's thinking models. Use them for hard maths, code and logic. For simple questions, a regular model is faster and does just as well.</p></div>
-
-<div class="stop"><h3>Why practice can beat imitation: AlphaGo</h3>
-<p>A Go program trained only to imitate expert players levels off below the best humans. AlphaGo, trained with reinforcement learning by playing against itself, surpassed them, and famously found move 37, a move human experts would almost never play. Whether language models can similarly discover reasoning beyond their teachers is an open and exciting question.</p></div>
-
-<div class="stop" id="rlhf"><h3>When there is no answer key: RLHF</h3>
-<div class="two">
-<div><p>Some tasks, like "write a joke about pelicans", have no checkable answer, and people can't score millions of attempts. In reinforcement learning from human feedback (RLHF), people rank a handful of answers from best to worst. A separate <b>reward model</b> learns to imitate those rankings, and reinforcement learning then runs against it.</p></div>
-<div class="vs">
-<div class="panel" style="--c:var(--green)"><h4>Upside</h4><p>Ranking answers is much easier than writing perfect ones, so you get better results from the same people.</p></div>
-<div class="panel" style="--c:var(--red)"><h4>Downside</h4><p>The reward model can be gamed. Run long enough, the model finds nonsense that scores highly, like "the the the the". So training stops after a few hundred steps. In Karpathy's view this is a useful refinement, not the open-ended reinforcement learning that works on maths and code.</p></div>
-</div></div></div>
-</div></div></section>
-
-<section class="band" id="use"><div class="wrap">
-<h2><span class="roundel" style="--c:var(--green)"></span>What this means when you use one</h2>
-<p class="sum">When you press enter, your text becomes tokens in the chat format, and the model samples one token at a time until it emits the end-of-turn token. Everything above shapes what those samples look like.</p>
-<div class="line" style="--c:var(--green)">
-
-<div class="stop"><h3>What you are talking to</h3>
-<p>A regular chat model is a lossy compression of the internet that has learned to imitate a labeler. A thinking model adds reasoning strategies found through practice. Neither is a database or a person. Both are random and jagged, so treat them as tools: let them draft and suggest, and check their work, especially on anything that matters.</p></div>
-
-<div class="stop"><h3>Pick the right setup for the job</h3>
-<div class="scroll"><table>
-<thead><tr><th>Task</th><th>Use</th></tr></thead>
-<tbody>
-<tr><td>Common knowledge, writing, quick questions</td><td>A regular model</td></tr>
-<tr><td>Hard maths, code, logic puzzles</td><td>A thinking model</td></tr>
-<tr><td>Recent or niche facts</td><td>Web search, or paste the source into the chat</td></tr>
-<tr><td>Arithmetic, counting, spelling</td><td>Ask it to use code</td></tr>
-<tr><td>Anything with real consequences</td><td>Verify it yourself</td></tr>
-</tbody></table></div></div>
-
-<div class="stop"><h3>Where it's heading</h3>
-<ul class="plain">
-<li><b>Multimodal:</b> audio and images turned into tokens and handled in the same stream as text.</li>
-<li><b>Agents:</b> models carrying out long tasks with people supervising, rather than one answer at a time.</li>
-<li><b>Computer use:</b> models operating a keyboard and mouse on your behalf.</li>
-<li><b>Learning after training:</b> today a model's knowledge is fixed once training ends, and only its context window changes. This is still an open research problem.</li>
-</ul></div>
-
-<div class="stop"><h3>Keeping up, and where to run models</h3>
-<p>To follow new models, Karpathy suggests the LMArena leaderboard (he notes it may be gamed), the AI News newsletter, and X. Use proprietary models in their providers' apps, open-weight models through hosted services such as Together AI, and smaller models on your own machine with LM Studio.</p></div>
-</div></div></section>
-
-<footer class="band"><div class="wrap">
-<p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). This page is a study summary of the lecture. The two demos use made-up numbers to show how things work. Check the video for exact figures and wording.</p>
-</div></footer>
-
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
 <script>
-{
-const ST=[
-{n:'Internet text',d:'~44 TB of filtered web pages',l:'r',h:'data'},
-{n:'Tokens',d:'Text as ~100k symbols',l:'r',h:'tokens'},
-{n:'Training',d:'Guess the next token',l:'r',h:'training'},
-{n:'Base model',d:'An internet simulator',l:'r',h:'base'},
-{n:'Conversations',d:'Learn from ideal chats',l:'b',h:'sft'},
-{n:'Assistant',d:'Strong, with random holes',l:'b',h:'stumbles'},
-{n:'Practice',d:'Reinforce what works',l:'a',h:'rl'},
-{n:'Thinking model',d:'Reasoning emerges',l:'a',h:'rl'},
-{n:'Preferences',d:'RLHF where no key exists',l:'a',h:'rlhf'},
-{n:'Your prompt',d:'Tokens in, tokens out',l:'g',h:'use'}
-];
-const C={r:'var(--red)',b:'var(--blue)',a:'var(--amber)',g:'var(--green)'};
-const LV={r:0,b:1,a:0,g:1};
-const svg=document.getElementById('map'),fig=document.getElementById('mapfig');
-let lastKey='';
-const drawMap=()=>{
-const W=fig.clientWidth;if(!W)return;
-const horiz=W>=960,showD=!horiz&&W>=440;
-const H=horiz?330:ST.length*(showD?54:46)+20;
-const key=W+'|'+H;if(key===lastKey)return;lastKey=key;
-fig.style.height=H+'px';
-let P;
-if(horiz){const m=72,sp=(W-2*m)/(ST.length-1),dy=Math.min(80,sp*.7),y0=H/2-dy/2;P=ST.map((t,i)=>({x:m+i*sp,y:y0+LV[t.l]*dy}))}
-else{const gap=showD?54:46;P=ST.map((t,i)=>({x:22+LV[t.l]*28,y:24+i*gap}))}
-let out='';
-for(let i=1;i<P.length;i++){
-const a=P[i-1],b=P[i];let d;
-if(horiz){const k=Math.abs(b.y-a.y);d=k?`M${a.x} ${a.y}H${b.x-k}L${b.x} ${b.y}`:`M${a.x} ${a.y}H${b.x}`}
-else{const k=Math.abs(b.x-a.x);d=k?`M${a.x} ${a.y}V${b.y-k}L${b.x} ${b.y}`:`M${a.x} ${a.y}V${b.y}`}
-out+=`<path d="${d}" fill="none" stroke="${C[ST[i].l]}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
-}
-ST.forEach((t,i)=>{
-const p=P[i],x=i<ST.length-1&&ST[i+1].l!==t.l;
-const ring=x?`<circle cx="${p.x}" cy="${p.y}" r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/>`:`<circle cx="${p.x}" cy="${p.y}" r="8" fill="var(--bg)" stroke="${C[t.l]}" stroke-width="4"/>`;
-let lab;
-if(horiz){const up=LV[t.l]===0,tier=i%2,ly=up?p.y-22-tier*24:p.y+34+tier*24;lab=`<text x="${p.x}" y="${ly}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">${t.n}</text>`}
-else{const lx=96;lab=`<text x="${lx}" y="${p.y+(showD?-2:5)}" font-size="16" font-weight="600" fill="var(--ink)">${t.n}</text>`+(showD?`<text x="${lx}" y="${p.y+17}" font-size="14" fill="var(--mute)">${t.d}</text>`:'')}
-out+=`<a href="#${t.h}" aria-label="${t.n}: ${t.d}">${ring}${lab}</a>`;
-});
-svg.innerHTML=out;
-};
-const mapRO=new ResizeObserver(drawMap);mapRO.observe(fig);
-
-const SURF=[['and',.45],['.',.35],['all',.20]];
-const D={start:[['mat',.42],['floor',.21],['sofa',.15],['roof',.12],['keyboard',.10]],mat:SURF,floor:SURF,sofa:SURF,roof:SURF,keyboard:SURF,and:[['purred',.40],['slept',.35],['stared',.25]],all:[['day',.65],['night',.35]],purred:[['.',.8],['happily',.2]],slept:[['.',.8],['happily',.2]],stared:[['.',1]],day:[['.',1]],night:[['.',1]],happily:[['.',1]]};
-const BASE=['The',' cat',' sat',' on',' the'];
-let ctx,cur,fresh;
-const ctxEl=document.getElementById('ctx'),distEl=document.getElementById('dist'),samp=document.getElementById('samp'),snote=document.getElementById('snote');
-const NOTE=snote.textContent;
-const renderS=()=>{
-ctxEl.innerHTML=ctx.map((w,i)=>`<span class="chip${i===fresh?' new':''}">${w}</span>`).join('');
-const dist=D[cur];
-distEl.innerHTML=dist?dist.map(([w,p])=>`<div class="bar"><b>${w==='.'?'.':' '+w}</b><span style="width:${p*100}%"></span><em>${Math.round(p*100)}%</em></div>`).join(''):'';
-samp.disabled=!dist;
-snote.textContent=dist?NOTE:'Finished. Reset and sample again: you will often get a different sentence, because each pick is random.';
-};
-const resetS=()=>{ctx=BASE.slice();cur='start';fresh=-1;renderS()};
-samp.addEventListener('click',()=>{
-const dist=D[cur];if(!dist)return;
-let r=Math.random(),pick=dist[dist.length-1][0];
-for(const [w,p] of dist){if(r<p){pick=w;break}r-=p}
-ctx.push(pick==='.'?'.':' '+pick);fresh=ctx.length-1;cur=pick==='.'?null:pick;renderS();
-});
-document.getElementById('sreset').addEventListener('click',resetS);
-resetS();
-
-const N=24,grid=document.getElementById('rlgrid'),rlp=document.getElementById('rlp'),rlbar=document.getElementById('rlbar'),rltry=document.getElementById('rltry'),rlfix=document.getElementById('rlfix'),rlnote=document.getElementById('rlnote');
-const RLNOTE=rlnote.textContent;
-let p,res,hits,round;
-const renderR=()=>{
-grid.innerHTML=Array.from({length:N},(_,i)=>{const v=res[i];return `<div class="cell ${v===1?'ok':v===0?'no':''}">${v===1?'right':v===0?'wrong':'?'}</div>`}).join('');
-rlp.textContent=Math.round(p*100)+'%';rlbar.style.width=p*100+'%';
-};
-const resetR=()=>{p=.15;res=[];hits=0;round=0;rlfix.disabled=true;rltry.disabled=false;rlnote.textContent=RLNOTE;renderR()};
-rltry.addEventListener('click',()=>{
-res=Array.from({length:N},()=>Math.random()<p?1:0);hits=res.reduce((a,b)=>a+b,0);round++;
-rlfix.disabled=hits===0;rltry.disabled=true;
-rlnote.textContent=hits?`Round ${round}: ${hits} of ${N} attempts reached the right answer. Train on those.`:`Round ${round}: none were right, so there is nothing to reinforce. Try again.`;
-if(!hits)rltry.disabled=false;
-renderR();
-});
-rlfix.addEventListener('click',()=>{
-p=Math.min(.95,p+(1-p)*.35*Math.min(1,hits/6));
-res=[];rlfix.disabled=true;rltry.disabled=false;
-rlnote.textContent=`After round ${round}, reasoning like the winning attempts is more likely. Attempt again to see.`;
-renderR();
-});
-document.getElementById('rlreset').addEventListener('click',resetR);
-resetR();
-}
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
 </script>
 </body>
 </html>

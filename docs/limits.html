@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hallucination and limits | LLM Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="topin"><a class="brand" href="index.html">LLM Deep Dive</a><span class="sub">A study guide to post-training</span></div></header>
+<div class="hero"><div class="heroin">
+<h1>Hallucination, tools and the model's blind spots</h1>
+<p class="lede">What fine-tuning leaves behind: confident guesses, no persistent self, a fixed amount of thinking per token, and blindness to individual letters. Plus the fixes for each.</p>
+<p class="meta">Stage 2a: consequences of fine-tuning. Chapter 5 of 9, about 4 min read.</p>
+</div></div>
+<div class="layout">
+<details class="side" open><summary>Contents</summary>
+<h2 class="sidehead">Chapters</h2>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)" aria-current="page"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#why-models-hallucinate">Why models hallucinate</a></li><li><a href="#fix-1-teach-it-to-say-i-don-t-know">Fix 1: teach it to say "I don't know"</a></li><li><a href="#fix-2-give-it-tools">Fix 2: give it tools</a></li><li><a href="#no-persistent-self">No persistent self</a></li><li><a href="#models-need-tokens-to-think">Models need tokens to think</a></li><li><a href="#blind-to-letters">Blind to letters</a></li><li><a href="#jagged-intelligence">Jagged intelligence</a></li></ul></nav>
+</details>
+<article class="post">
+<section>
+<h2 id="why-models-hallucinate">Why models hallucinate</h2>
+<p>In the SFT data, questions like "Who is Tom Cruise?" get confident, correct answers. The model learns the <i>style</i>: questions about people get a confident biography. Ask about someone it has never seen, and it produces a biography in the same confident style, statistically plausible and made up. Nothing in SFT taught it that "I don't know" was an option.</p>
+<div class="fig"><h4>Learning the style, not the boundary</h4><div class="sbs">
+<div><h5>In the training data</h5><div class="out"><b>User:</b> Who is Tom Cruise?<br><b>Assistant:</b> <mark class="ok">Tom Cruise is an American actor known for Top Gun and Mission: Impossible...</mark></div></div>
+<div><h5>At test time, an unknown name</h5><div class="out"><b>User:</b> Who is Orson Kovacs?<br><b>Assistant:</b> <mark>Orson Kovacs is an American author and science-fiction writer known for...</mark></div></div>
+</div><p class="cap">Same confident shape, invented content. The name on the right is made up.</p></div>
+
+</section>
+
+<section>
+<h2 id="fix-1-teach-it-to-say-i-don-t-know">Fix 1: teach it to say "I don't know"</h2>
+<p>The lecture describes the approach in Meta's Llama 3 paper. The model probably already has an internal signal for "I'm unsure"; it just isn't connected to saying so. To connect it:</p>
+<div class="steps">
+<div style="--c:var(--blue)"><b>Probe</b><span>Take a document, generate factual questions and answers about it.</span></div>
+<div style="--c:var(--blue)"><b>Interrogate</b><span>Ask the model each question several times and check its answers against the truth.</span></div>
+<div style="--c:var(--blue)"><b>Find gaps</b><span>Where it is consistently wrong, it doesn't know the answer.</span></div>
+<div style="--c:var(--blue)"><b>Train</b><span>Add SFT examples where the correct response to those questions is "I'm sorry, I don't know."</span></div>
+</div>
+<p>A modest number of such examples is enough for the model to learn to route its own uncertainty into a refusal.</p>
+</section>
+
+<section>
+<h2 id="fix-2-give-it-tools">Fix 2: give it tools</h2>
+<p>The model can also learn to emit special tokens that call a tool. When the app sees, for example, a search-start token, it pauses generation, runs the search, and pastes the results into the context window. Generation then resumes with the facts right there. SFT examples teach when and how to search, and a few thousand demonstrations go a long way.</p>
+<div class="fig"><h4>The context window during a tool call</h4><div class="tl">
+<div><span>1. You ask</span><div class="ctx"><span>Who</span><span>won</span><span>the</span><span>2025</span><span>Booker</span><span>Prize?</span></div></div>
+<div><span>2. Model emits</span><div class="ctx"><span class="tool">&lt;SEARCH_START&gt;</span><span class="m">2025 Booker Prize winner</span><span class="tool">&lt;SEARCH_END&gt;</span></div></div>
+<div><span>3. App inserts</span><div class="ctx"><span class="res">[search results: pages of text]</span></div></div>
+<div><span>4. Model answers</span><div class="ctx"><span class="m">According</span><span class="m">to</span><span class="m">the</span><span class="m">results...</span></div></div>
+</div><p class="cap">Token names are illustrative; each product defines its own. The results now sit in working memory, so the answer can quote them.</p></div>
+
+<div class="cols">
+<div class="card" style="--c:var(--grey)"><h4>Knowledge in the parameters</h4><p>A vague recollection, like something you read a month ago. Reliable for things seen often in training, shaky for rare ones.</p></div>
+<div class="card" style="--c:var(--blue)"><h4>Knowledge in the context window</h4><p>Working memory: directly available to every attention layer. This is why pasting a document into the chat beats asking from memory.</p></div>
+</div>
+</section>
+
+<section>
+<h2 id="no-persistent-self">No persistent self</h2>
+<p>Each conversation starts from a blank context. The model has no ongoing identity. Ask "who are you?" and it answers with whatever its training data or system prompt says. Without that, it may produce the most common answer on the internet, which is often "I'm ChatGPT, made by OpenAI", even for unrelated models. Developers hard-code identity in two ways: SFT conversations about who the model is, and a hidden system message at the start of every chat.</p>
+</section>
+
+<section>
+<h2 id="models-need-tokens-to-think">Models need tokens to think</h2>
+<p>Each token comes from one forward pass through a fixed number of layers, so the amount of computation behind any single token is limited. A hard calculation can't happen in one token. It has to be spread across many.</p>
+<div class="fig"><h4>Computation available per output token</h4><div class="comp">
+<div><h5>Answer first</h5><div class="cols-t">
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>The</span></div>
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>answer</span></div>
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>is</span></div>
+<div class="hot"><i></i><i></i><i></i><i></i><i></i><i></i><span>$3</span></div>
+</div><p class="cap">All the arithmetic must fit in the red column.</p></div>
+<div><h5>Reasoning first</h5><div class="cols-t">
+<div class="work"><i></i><i></i><i></i><i></i><i></i><i></i><span>2x2=4</span></div>
+<div class="work"><i></i><i></i><i></i><i></i><i></i><i></i><span>13-4=9</span></div>
+<div class="work"><i></i><i></i><i></i><i></i><i></i><i></i><span>9/3=3</span></div>
+<div><i></i><i></i><i></i><i></i><i></i><i></i><span>$3</span></div>
+</div><p class="cap">Each step is small; the answer reads earlier results.</p></div>
+</div><p class="cap">Each column is one forward pass through the same stack of layers.</p></div>
+
+<p><i>Emily buys 3 apples and 2 oranges. Each orange costs $2. The total cost is $13. What does each apple cost?</i></p>
+<div class="cols">
+<div class="card" style="--c:var(--red)"><h4>Worse training answer</h4><p>"The answer is $3. This is because 2 oranges at $2 is $4, and 13 − 4 = 9, and 9 / 3 = 3."</p><p style="color:var(--mute)">The answer token comes first, so all of the work has to fit in that one token. The explanation afterwards is decoration.</p></div>
+<div class="card" style="--c:var(--green)"><h4>Better training answer</h4><p>"The oranges cost 2 × $2 = $4. That leaves $13 − $4 = $9 for the apples. $9 ÷ 3 = $3. The answer is $3."</p><p style="color:var(--mute)">Each step is small, and later tokens can attend to earlier results.</p></div>
+</div>
+<p>This has a direct consequence for SFT data: labelers' answers should reason before concluding. Better still, for arithmetic, the model should <b>use code</b>, because a program does exact arithmetic and mental maths in tokens doesn't.</p>
+<div class="extra"><span class="tag">Beyond the lecture</span><p>A forward pass costs roughly \(2N\) floating-point operations per token for a model with \(N\) parameters. That's huge, but the same for every token: easy or hard, the model gets the same budget. Chain-of-thought buys more total computation by spending more tokens.</p></div>
+</section>
+
+<section>
+<h2 id="blind-to-letters">Blind to letters</h2>
+<p>The model sees tokens, not characters. "strawberry" may arrive as a few chunks, so "how many r's?" asks about something the input doesn't directly show. The same goes for "print every third letter of 'ubiquitous'". Fixes: ask the model to spell the word out first, one character per token, or to use code.</p>
+</section>
+
+<section>
+<h2 id="jagged-intelligence">Jagged intelligence</h2>
+<p>Models solve olympiad problems yet fail at things like "Which is bigger, 9.11 or 9.9?", where some models answer 9.11. The cause isn't fully understood. The lecture mentions research that found activity associated with Bible verses, where verse 9:11 comes after 9:9. Karpathy's image is <b>Swiss cheese</b>: capability is strong almost everywhere, with holes in random places.</p>
+<p class="key" style="--c:var(--blue)">Treat a model as a tool: use it to draft and explore, and check its work, especially on anything that matters.</p>
+</section>
+<nav class="nextprev" aria-label="Previous and next"><a class="p" href="sft.html"><small>Previous</small><b>Supervised fine-tuning</b></a><a class="n" href="rl.html"><small>Next</small><b>Reinforcement learning</b></a></nav>
+</article>
+</div>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<script>
+if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+</script>
+</body>
+</html>

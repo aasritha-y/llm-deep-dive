@@ -1,0 +1,47 @@
+<section class="wide">
+<h2>The route</h2>
+<div class="fig"><h4>The whole pipeline</h4><div class="flow">
+<div class="node f" style="--c:var(--grey)"><b>Internet text</b><small>~15T tokens</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--red)"><b>Pretraining</b><small>predict the next token</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--red)"><b>Base model</b><small>document simulator</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--blue)"><b>SFT</b><small>imitate ideal chats</small></div><span class="arr"></span>
+<div class="node f" style="--c:var(--amber)"><b>RL and RLHF</b><small>practise, then polish</small></div><span class="arr"></span>
+<div class="node" style="--c:var(--green)"><b>Assistant</b><small>what you chat with</small></div>
+</div><p class="cap">Everything right of the base model is post-training, the focus of this guide.</p></div>
+
+<div class="map">
+<a href="pretraining.html" style="--c:var(--red)"><i></i><b>Pretraining in brief</b><span>Web data, tokens, the next-token loss, sampling and temperature, and what a base model is.</span></a>
+<a href="post-training.html" style="--c:var(--blue)"><i></i><b>What post-training is</b><span>Post-training vs fine-tuning, the usual pipeline, and what post-training can and cannot change.</span></a>
+<a href="sft.html" style="--c:var(--blue)"><i></i><b>Supervised fine-tuning</b><span>Conversation datasets, chat templates and special tokens, loss masking, and "who you are really talking to".</span></a>
+<a href="limits.html" style="--c:var(--blue)"><i></i><b>Hallucination, tools and blind spots</b><span>Why models make things up, the two fixes, no persistent self, tokens to think, spelling, jagged intelligence.</span></a>
+<a href="rl.html" style="--c:var(--amber)"><i></i><b>Reinforcement learning</b><span>Practice on checkable problems, the policy gradient, GRPO, where the answers come from, DeepSeek-R1 and AlphaGo.</span></a>
+<a href="rlhf.html" style="--c:var(--amber)"><i></i><b>RLHF, reward models and DPO</b><span>Preference data, the Bradley-Terry loss, the KL penalty, reward hacking, and training without a reward model.</span></a>
+<a href="methods.html" style="--c:var(--blue)"><i></i><b>Which weights change</b><span>Full fine-tuning vs LoRA and QLoRA, layer by layer, memory cost, and forgetting.</span></a>
+<a href="summary.html" style="--c:var(--green)"><i></i><b>Putting it together</b><span>From keypress to answer, three mental models, choosing a model, what is next, glossary.</span></a>
+</div>
+</section>
+
+<section>
+<h2>The whole story in one paragraph</h2>
+<p><b>Pretraining</b> teaches a transformer to predict the next token across a large part of the internet. The result, a <b>base model</b>, is a document simulator: it continues text, but it isn't an assistant. <b>Post-training</b> reshapes it. <b>Supervised fine-tuning</b> trains it on example conversations until it imitates a helpful assistant. <b>Reinforcement learning</b> lets it practise on problems with checkable answers until it finds reasoning strategies that work, which is where "thinking" models come from. <b>RLHF</b> tunes it toward what people prefer on open-ended tasks that have no answer key.</p>
+</section>
+
+<section class="wide">
+<h2>Where the effort goes</h2>
+<div class="scroll"><table>
+<thead><tr><th>Stage</th><th>Data</th><th>What it mainly learns</th><th>Share of compute</th></tr></thead>
+<tbody>
+<tr><td>Pretraining</td><td>Trillions of tokens of filtered web text</td><td>Knowledge, language, patterns of documents</td><td>By far the largest: months on thousands of GPUs</td></tr>
+<tr><td>Supervised fine-tuning</td><td>Tens of thousands to millions of conversations</td><td>Format, persona, following instructions</td><td>Small: hours to days</td></tr>
+<tr><td>Reinforcement learning</td><td>Problems with checkable answers</td><td>Reasoning strategies that reach correct answers</td><td>Growing fast in newer reasoning models</td></tr>
+<tr><td>RLHF and preference tuning</td><td>Human rankings of answers</td><td>Tone, helpfulness and judgement on open tasks</td><td>Small</td></tr>
+</tbody></table></div>
+<p class="cap" style="font-size:14px;color:var(--mute)">Shares are qualitative. Labs don't publish exact splits, and the split varies by model.</p>
+</section>
+
+<section>
+<h2>How to read this guide</h2>
+<p>It's written for readers who already know what a neural network, a gradient and a loss function are. Each page explains the idea in plain words first, then gives the formula. The formulas are stated, not derived.</p>
+<div class="extra"><span class="tag">Beyond the lecture</span><p>Boxes like this add material the video doesn't cover, such as DPO, GRPO, LoRA and loss masking, so you can tell which parts are Karpathy's and which are added context.</p></div>
+<p>The pretraining page is deliberately short. Start with <a href="post-training.html">What post-training is</a> if you already know how base models are trained.</p>
+</section>
