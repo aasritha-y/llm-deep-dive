@@ -1,0 +1,55 @@
+<section>
+<h2>Data: a filtered slice of the internet</h2>
+<p>Datasets like FineWeb start from Common Crawl, a public archive of web pages, and filter it in stages: block-listed domains (spam, malware, adult content), text extraction from HTML, language filtering, deduplication and removal of personal information. In the lecture, the result is about <b>44 TB</b> of text, roughly <b>15 trillion tokens</b>.</p>
+</section>
+
+<section>
+<h2>Tokens: text as a sequence of integers</h2>
+<p>Text is turned into bytes, and <b>byte pair encoding</b> (BPE) then repeatedly finds the most frequent adjacent pair of symbols and replaces it with a new symbol:</p>
+\[ (a,b)^{*} = \arg\max_{(a,b)} \operatorname{count}(a,b), \qquad ab \rightarrow \text{new token } V{+}1 \]
+<p>Each merge shortens the sequence by one symbol wherever the pair occurs, at the cost of one more vocabulary entry. GPT-4's tokenizer stops at <b>100,277</b> tokens. A token is usually a common word, a word piece, or a word with its leading space attached.</p>
+<div class="fig"><div class="toks"><span class="t">The</span><span class="t"> cat</span><span class="t"> sat</span><span class="t"> on</span><span class="t"> the</span><span class="t"> mat</span></div><p class="cap">Common words map to single tokens. Rarer words split into several pieces. Exact splits vary by tokenizer.</p></div>
+<div class="extra"><span class="tag">Beyond the lecture</span><h3>The vocabulary-size tradeoff</h3><p>A bigger vocabulary \(V\) means shorter sequences, so more text fits in the context window and each forward pass covers more content. It also means larger embedding and output matrices (each \(V \times d\)) and rarer, less-trained tokens.</p></div>
+</section>
+
+<section>
+<h2>The objective: guess the next token</h2>
+<p>The network reads a window of tokens \(x_1,\dots,x_t\) and outputs a score (logit) \(z_i\) for every token in the vocabulary. Softmax turns the scores into probabilities:</p>
+\[ p_\theta(i \mid x_{\le t}) = \frac{e^{z_i}}{\sum_{j=1}^{V} e^{z_j}} \]
+<p>Training minimises the <b>cross-entropy</b>, the negative log-probability of the token that actually came next, averaged over every position in every training sequence:</p>
+\[ \mathcal{L}(\theta) = -\frac{1}{T}\sum_{t=1}^{T} \log p_\theta(x_{t+1} \mid x_{\le t}) \]
+<p>If the model gives the correct next token probability 0.25, that position contributes \(-\ln 0.25 \approx 1.39\) to the loss. Gradient descent nudges the billions of parameters so that the true next tokens become a little more likely, across trillions of examples.</p>
+<p>The network is a <b>transformer</b>: a fixed mathematical expression with no memory beyond the window. Every token passes through the same stack of layers, so the computation per token is fixed. This matters later, on the <a href="limits.html">limits page</a>.</p>
+<div class="extra"><span class="tag">Beyond the lecture</span><h3>Inside a transformer block</h3><p>Each layer does two things to every token's vector. <b>Attention</b> lets each position gather information from earlier positions:</p>
+\[ \operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right)V \]
+<p>Here \(Q, K, V\) are learned projections of the token vectors, and \(M\) is a causal mask that blocks attention to future tokens. Then an <b>MLP</b> (two linear layers with a nonlinearity) transforms each position on its own. Both add their output back to a running "residual stream", with layer normalisation keeping the scale stable.</p></div>
+</section>
+
+<section>
+<h2>Inference: sampling, and temperature</h2>
+<p>Generating text means running the network, sampling one token from \(p_\theta\), appending it, and repeating. Because each step samples, the same prompt can produce different answers. <b>Temperature</b> \(T\) divides the logits before the softmax:</p>
+\[ p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}} \]
+<div class="fig">
+<div class="scroll"><table>
+<thead><tr><th>Logits [2, 1, 0]</th><th class="n">Token A</th><th class="n">Token B</th><th class="n">Token C</th></tr></thead>
+<tbody>
+<tr><td>\(T = 0.5\), sharper</td><td class="n">0.87</td><td class="n">0.12</td><td class="n">0.02</td></tr>
+<tr><td>\(T = 1\)</td><td class="n">0.67</td><td class="n">0.24</td><td class="n">0.09</td></tr>
+<tr><td>\(T = 2\), flatter</td><td class="n">0.51</td><td class="n">0.31</td><td class="n">0.19</td></tr>
+</tbody></table></div>
+<p class="cap">Lower temperature concentrates probability on the top token. As \(T \to 0\) sampling becomes greedy, always picking the most likely token.</p></div>
+<div class="extra"><span class="tag">Beyond the lecture</span><p><b>KV cache:</b> when generating, the keys and values of earlier tokens don't change, so they're stored and reused. Each new token then needs one pass for just that position, instead of reprocessing the whole sequence.</p></div>
+</section>
+
+<section class="wide">
+<h2>The base model: a document simulator</h2>
+<p style="max-width:760px">After pretraining you have a <b>base model</b>. It continues text in the style of internet documents, so a question may get more questions back. It can recite text it saw many times, invent plausible facts with confidence, and learn patterns from examples in the prompt (in-context learning). With a prompt laid out as a chat, it will even play an assistant. Karpathy describes the parameters as a lossy compression of the internet.</p>
+<div class="scroll" style="max-width:760px"><table>
+<thead><tr><th></th><th class="n">GPT-2 (2019)</th><th class="n">Llama 3.1 (2024)</th></tr></thead>
+<tbody>
+<tr><td>Parameters</td><td class="n">1.6 billion</td><td class="n">405 billion</td></tr>
+<tr><td>Training tokens</td><td class="n">~100 billion</td><td class="n">~15 trillion</td></tr>
+<tr><td>Context window</td><td class="n">1,024</td><td class="n">128,000</td></tr>
+</tbody></table></div>
+<p class="key" style="--c:var(--red);max-width:760px">A base model knows a great deal but has no idea it should answer you. Post-training fixes that.</p>
+</section>

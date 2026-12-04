@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RLHF and preferences | LLM Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters"><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a><a href="rlhf.html" style="--c:var(--amber)" aria-current="page"><i></i>RLHF and preferences</a><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></nav></header>
+<div class="hero pad" style="--c:var(--amber)">
+<h1>RLHF, reward models and DPO</h1>
+<p class="lede">For tasks with no answer key, such as jokes or summaries, people rank answers, a reward model learns their taste, and the model is tuned against it.</p>
+<div class="stagebar"><i></i>Stage 2c: learning from preferences</div>
+</div>
+<main class="pad"><div class="line" style="--c:var(--amber)">
+<section>
+<h2>The problem: no answer key</h2>
+<p>"Write a joke about pelicans" has no correct answer to check. In principle people could score every sample, but reinforcement learning needs enormous numbers of samples: the lecture's back-of-envelope count is on the order of a billion human judgements. That's impossible. Reinforcement learning from human feedback (RLHF) solves this by training a model to stand in for the people.</p>
+</section>
+
+<section class="wide">
+<h2>The pipeline</h2>
+<div class="steps">
+<div style="--c:var(--blue)"><b>1. Collect rankings</b><span>Generate several answers per prompt. People order them from best to worst. Ranking is far easier than writing.</span></div>
+<div style="--c:var(--amber)"><b>2. Train a reward model</b><span>A separate network learns to score answers so its scores agree with the human rankings.</span></div>
+<div style="--c:var(--amber)"><b>3. Optimise against it</b><span>Run reinforcement learning with the reward model as the grader, as on the previous page.</span></div>
+</div>
+</section>
+
+<section>
+<h2>The reward model</h2>
+<p>The reward model is usually a transformer initialised from the language model, with its output layer replaced by a single number: \(r_\phi(x, y)\), the score of response \(y\) to prompt \(x\). Human rankings are split into pairs, a preferred answer \(y_w\) and a rejected one \(y_l\). The <b>Bradley-Terry</b> model turns the gap between two scores into a probability that people prefer one answer over the other:</p>
+\[ P(y_w \succ y_l \mid x) = \sigma\big(r_\phi(x, y_w) - r_\phi(x, y_l)\big), \qquad \sigma(z) = \frac{1}{1 + e^{-z}} \]
+<p>Training maximises the likelihood of the human choices:</p>
+\[ \mathcal{L}_{\text{RM}}(\phi) = -\,\mathbb{E}_{(x, y_w, y_l)}\Big[\log \sigma\big(r_\phi(x, y_w) - r_\phi(x, y_l)\big)\Big] \]
+<div class="fig"><p style="margin:0">Worked example: the reward model scores the preferred joke 2.0 and the rejected one 0.5. Then \(\sigma(1.5) \approx 0.82\), and the loss for this pair is \(-\ln 0.82 \approx 0.20\). If it had scored them the wrong way round (0.5 vs 2.0), the loss would be \(-\ln \sigma(-1.5) \approx 1.70\), a strong push to fix the ranking.</p></div>
+<p>Only the <i>difference</i> in scores matters, so the reward model learns a relative scale, not absolute quality.</p>
+</section>
+
+<section>
+<h2>Optimising against it, on a leash</h2>
+<p>The policy is then trained to earn high reward, with a penalty for drifting away from the starting model (the SFT model, \(\pi_{\text{ref}}\)):</p>
+\[ \max_\theta \;\; \mathbb{E}_{x,\; y \sim \pi_\theta}\big[r_\phi(x, y)\big] \;-\; \beta \, \mathrm{KL}\big(\pi_\theta(\cdot \mid x) \,\|\, \pi_{\text{ref}}(\cdot \mid x)\big) \]
+<p>The KL (Kullback-Leibler) term measures how far the new policy's token distribution has moved from the reference model's. It keeps outputs fluent and close to what the reward model was trained on, and the coefficient \(\beta\) sets how tight the leash is. InstructGPT optimised this objective with PPO.</p>
+</section>
+
+<section>
+<h2>The upside, and the catch</h2>
+<div class="cols">
+<div class="card" style="--c:var(--green)"><h4>Why it works</h4><p>The <b>discriminator-generator gap</b>: judging is easier than producing. A labeler who couldn't write a great poem can still tell which of five poems is best. RLHF extracts better results from the same people.</p></div>
+<div class="card" style="--c:var(--red)"><h4>Why it can't run for long</h4><p>The reward model is itself a neural network, and it can be gamed. Optimise against it long enough and the policy finds adversarial outputs, nonsensical to people, that the reward model scores very highly. So RLHF runs for a limited number of steps and then stops.</p></div>
+</div>
+<p>This leads to one of the lecture's sharpest claims: <b>RLHF isn't reinforcement learning in the powerful sense</b>. With a verifiable reward, as in maths or Go, you can run reinforcement learning practically forever and keep discovering new strategies. With a gameable stand-in for human taste, you can't. RLHF is better understood as a useful fine-tuning step that improves the model a little.</p>
+</section>
+
+<section>
+<h2>Skipping the reward model: DPO</h2>
+<div class="extra"><span class="tag">Beyond the lecture</span>
+<p><b>Direct Preference Optimization</b> (Rafailov et al., 2023) shows that the KL-constrained objective above has a closed-form optimum. That lets you train the policy directly on preference pairs, with no reward model and no reinforcement learning loop:</p>
+\[ \mathcal{L}_{\text{DPO}}(\theta) = -\,\mathbb{E}\left[\log \sigma\!\left(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right] \]
+<p>Read it as the Bradley-Terry loss with an <i>implicit</i> reward \(\beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\): the policy raises the probability of preferred answers relative to the reference, and lowers it for rejected ones. It's simpler and more stable than PPO, and Llama 3's post-training used it. The tradeoff is that it learns only from a fixed set of pairs, not from fresh samples of the current model.</p></div>
+</section>
+
+<section>
+<h2>AI feedback</h2>
+<div class="extra"><span class="tag">Beyond the lecture</span><p><b>RLAIF</b> replaces some or all human rankings with rankings from a model. In Anthropic's Constitutional AI (2022), a model critiques and ranks responses against a written list of principles, and those rankings train the preference model. It scales cheaply, but it inherits the judging model's blind spots, so human oversight still matters.</p></div>
+</section>
+</div></main>
+<nav class="nextprev pad" aria-label="Previous and next"><a class="p" href="rl.html"><small>Previous</small><b>Reinforcement learning</b></a><a class="n" href="methods.html"><small>Next</small><b>Which weights change</b></a></nav>
+<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+</script>
+</body>
+</html>

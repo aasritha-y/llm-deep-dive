@@ -1,0 +1,46 @@
+<section>
+<h2>The data: ideal conversations</h2>
+<p>A supervised fine-tuning (SFT) dataset is a large set of conversations, each ending with the response the model should have given. Originally, companies hired human labelers to write both the prompts and the ideal answers, following detailed <b>labeling instructions</b>: be helpful, be truthful, be harmless. OpenAI's InstructGPT paper (2022) describes this process. The instructions for labelers run to many pages and decide much of the assistant's personality.</p>
+<p>Today, people rarely write answers from scratch. Language models draft responses, and people review, edit and rank them. Some datasets, such as UltraChat, are largely synthetic. A modern SFT set may hold hundreds of thousands to millions of conversations, covering coding, maths, writing, refusals and multi-turn dialogue.</p>
+<div class="extra"><span class="tag">Beyond the lecture</span><p>InstructGPT's SFT set was small by today's standards: about 13,000 training prompts, written by roughly 40 contractors or taken from early API users. Quality and diversity matter more than size, which is the lesson LIMA pushed to the extreme.</p></div>
+</section>
+
+<section>
+<h2>Chat templates: conversations as tokens</h2>
+<p>A transformer only sees one flat sequence of tokens, so a conversation has to be flattened. New <b>special tokens</b>, added to the vocabulary and given fresh embeddings, mark where each turn starts and ends and who is speaking. The model learns this structure like any other pattern.</p>
+<pre><span class="tk">&lt;|im_start|&gt;</span>system<span class="tk">&lt;|im_sep|&gt;</span>You are a helpful assistant.<span class="tk">&lt;|im_end|&gt;</span>
+<span class="tk">&lt;|im_start|&gt;</span>user<span class="tk">&lt;|im_sep|&gt;</span>What is 2+2?<span class="tk">&lt;|im_end|&gt;</span>
+<span class="tk">&lt;|im_start|&gt;</span>assistant<span class="tk">&lt;|im_sep|&gt;</span>2+2 = 4<span class="tk">&lt;|im_end|&gt;</span></pre>
+<p>When you chat, the app wraps your message in this template and ends the sequence with <code>&lt;|im_start|&gt;assistant&lt;|im_sep|&gt;</code>. The model continues from there, sampling tokens until it emits <code>&lt;|im_end|&gt;</code>. Every model family has its own format. Llama 3, for example, uses <code>&lt;|start_header_id|&gt;</code> and <code>&lt;|eot_id|&gt;</code>. Using the wrong template at inference noticeably degrades output.</p>
+</section>
+
+<section>
+<h2>The loss: imitate only the assistant</h2>
+<p>SFT uses the same next-token cross-entropy as pretraining, with one change: the loss usually counts only the tokens the assistant should produce. The system prompt and the user's turns are inputs the model reads but isn't graded on.</p>
+<div class="fig">
+<div class="toks"><span class="s">&lt;|im_start|&gt;</span><span>user</span><span class="s">&lt;|im_sep|&gt;</span><span>What</span><span> is</span><span> 2</span><span>+</span><span>2</span><span>?</span><span class="s">&lt;|im_end|&gt;</span><span class="s">&lt;|im_start|&gt;</span><span>assistant</span><span class="s">&lt;|im_sep|&gt;</span><span class="t">2</span><span class="t">+</span><span class="t">2</span><span class="t"> =</span><span class="t"> 4</span><span class="t s">&lt;|im_end|&gt;</span></div>
+<div class="legend"><span style="--c:var(--grey)"><b></b>Context only, no loss (mask 0)</span><span style="--c:var(--blue);--f:color-mix(in srgb,var(--blue) 12%,transparent)"><b></b>Graded, loss applied (mask 1)</span></div>
+<p class="cap">The end-of-turn token is graded too: that's how the model learns when to stop.</p></div>
+<div class="extra"><span class="tag">Beyond the lecture</span>
+<p>With a mask \(m_t \in \{0,1\}\) that is 1 on assistant tokens:</p>
+\[ \mathcal{L}_{\text{SFT}}(\theta) = -\frac{\sum_t m_t \log p_\theta(x_t \mid x_{&lt;t})}{\sum_t m_t} \]
+<p>Without the mask, the model would also learn to imitate users, spending capacity on predicting questions instead of answers.</p></div>
+</section>
+
+<section>
+<h2>How training runs</h2>
+<p>SFT starts from the base model's weights and continues training on the new data. In the lecture's framing, pretraining takes months, while SFT takes hours. The dataset is tiny next to the pretraining corpus, and the model only needs to adjust behaviour, not absorb knowledge.</p>
+<ul>
+<li><b>Small learning rate.</b> Large updates would overwrite what pretraining learned.</li>
+<li><b>Few passes.</b> Typically one to three epochs. More risks memorising the examples.</li>
+<li><b>Usually full fine-tuning.</b> Model developers update every weight. Teams adapting a finished model often use LoRA instead (see <a href="methods.html">Which weights change</a>).</li>
+</ul>
+<div class="extra"><span class="tag">Beyond the lecture</span><h3>Rejection sampling and distillation</h3><p>A common follow-up step: generate many responses per prompt from the current model, score them with a reward model or a checker, keep the best, and run SFT on those. Training on a stronger model's outputs, called <b>distillation</b>, is how many smaller open models are post-trained.</p></div>
+</section>
+
+<section>
+<h2>Who you are really talking to</h2>
+<p>This is the main idea of the SFT part of the lecture. An answer from a ChatGPT-style model is a <b>statistical simulation of a human labeler</b> following the company's labeling instructions. If your question, or something close to it, is in the dataset, you get something close to what that labeler wrote. If not, you get the model's imitation of how such a labeler would probably have answered, built from pretraining knowledge and the style learned in SFT.</p>
+<p class="key" style="--c:var(--blue)">It isn't a magical oracle. It's an imitation of a skilled person with instructions, running on compressed internet knowledge.</p>
+<p>That framing explains most of the quirks on the <a href="limits.html">next page</a>.</p>
+</section>

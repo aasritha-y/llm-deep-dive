@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supervised fine-tuning | LLM Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters"><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a><a href="sft.html" style="--c:var(--blue)" aria-current="page"><i></i>Supervised fine-tuning</a><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></nav></header>
+<div class="hero pad" style="--c:var(--blue)">
+<h1>Supervised fine-tuning</h1>
+<p class="lede">Swap the internet for a dataset of ideal conversations and keep training. The model learns the format, the persona and how to follow instructions.</p>
+<div class="stagebar"><i></i>Stage 2a: supervised fine-tuning</div>
+</div>
+<main class="pad"><div class="line" style="--c:var(--blue)">
+<section>
+<h2>The data: ideal conversations</h2>
+<p>A supervised fine-tuning (SFT) dataset is a large set of conversations, each ending with the response the model should have given. Originally, companies hired human labelers to write both the prompts and the ideal answers, following detailed <b>labeling instructions</b>: be helpful, be truthful, be harmless. OpenAI's InstructGPT paper (2022) describes this process. The instructions for labelers run to many pages and decide much of the assistant's personality.</p>
+<p>Today, people rarely write answers from scratch. Language models draft responses, and people review, edit and rank them. Some datasets, such as UltraChat, are largely synthetic. A modern SFT set may hold hundreds of thousands to millions of conversations, covering coding, maths, writing, refusals and multi-turn dialogue.</p>
+<div class="extra"><span class="tag">Beyond the lecture</span><p>InstructGPT's SFT set was small by today's standards: about 13,000 training prompts, written by roughly 40 contractors or taken from early API users. Quality and diversity matter more than size, which is the lesson LIMA pushed to the extreme.</p></div>
+</section>
+
+<section>
+<h2>Chat templates: conversations as tokens</h2>
+<p>A transformer only sees one flat sequence of tokens, so a conversation has to be flattened. New <b>special tokens</b>, added to the vocabulary and given fresh embeddings, mark where each turn starts and ends and who is speaking. The model learns this structure like any other pattern.</p>
+<pre><span class="tk">&lt;|im_start|&gt;</span>system<span class="tk">&lt;|im_sep|&gt;</span>You are a helpful assistant.<span class="tk">&lt;|im_end|&gt;</span>
+<span class="tk">&lt;|im_start|&gt;</span>user<span class="tk">&lt;|im_sep|&gt;</span>What is 2+2?<span class="tk">&lt;|im_end|&gt;</span>
+<span class="tk">&lt;|im_start|&gt;</span>assistant<span class="tk">&lt;|im_sep|&gt;</span>2+2 = 4<span class="tk">&lt;|im_end|&gt;</span></pre>
+<p>When you chat, the app wraps your message in this template and ends the sequence with <code>&lt;|im_start|&gt;assistant&lt;|im_sep|&gt;</code>. The model continues from there, sampling tokens until it emits <code>&lt;|im_end|&gt;</code>. Every model family has its own format. Llama 3, for example, uses <code>&lt;|start_header_id|&gt;</code> and <code>&lt;|eot_id|&gt;</code>. Using the wrong template at inference noticeably degrades output.</p>
+</section>
+
+<section>
+<h2>The loss: imitate only the assistant</h2>
+<p>SFT uses the same next-token cross-entropy as pretraining, with one change: the loss usually counts only the tokens the assistant should produce. The system prompt and the user's turns are inputs the model reads but isn't graded on.</p>
+<div class="fig">
+<div class="toks"><span class="s">&lt;|im_start|&gt;</span><span>user</span><span class="s">&lt;|im_sep|&gt;</span><span>What</span><span> is</span><span> 2</span><span>+</span><span>2</span><span>?</span><span class="s">&lt;|im_end|&gt;</span><span class="s">&lt;|im_start|&gt;</span><span>assistant</span><span class="s">&lt;|im_sep|&gt;</span><span class="t">2</span><span class="t">+</span><span class="t">2</span><span class="t"> =</span><span class="t"> 4</span><span class="t s">&lt;|im_end|&gt;</span></div>
+<div class="legend"><span style="--c:var(--grey)"><b></b>Context only, no loss (mask 0)</span><span style="--c:var(--blue);--f:color-mix(in srgb,var(--blue) 12%,transparent)"><b></b>Graded, loss applied (mask 1)</span></div>
+<p class="cap">The end-of-turn token is graded too: that's how the model learns when to stop.</p></div>
+<div class="extra"><span class="tag">Beyond the lecture</span>
+<p>With a mask \(m_t \in \{0,1\}\) that is 1 on assistant tokens:</p>
+\[ \mathcal{L}_{\text{SFT}}(\theta) = -\frac{\sum_t m_t \log p_\theta(x_t \mid x_{&lt;t})}{\sum_t m_t} \]
+<p>Without the mask, the model would also learn to imitate users, spending capacity on predicting questions instead of answers.</p></div>
+</section>
+
+<section>
+<h2>How training runs</h2>
+<p>SFT starts from the base model's weights and continues training on the new data. In the lecture's framing, pretraining takes months, while SFT takes hours. The dataset is tiny next to the pretraining corpus, and the model only needs to adjust behaviour, not absorb knowledge.</p>
+<ul>
+<li><b>Small learning rate.</b> Large updates would overwrite what pretraining learned.</li>
+<li><b>Few passes.</b> Typically one to three epochs. More risks memorising the examples.</li>
+<li><b>Usually full fine-tuning.</b> Model developers update every weight. Teams adapting a finished model often use LoRA instead (see <a href="methods.html">Which weights change</a>).</li>
+</ul>
+<div class="extra"><span class="tag">Beyond the lecture</span><h3>Rejection sampling and distillation</h3><p>A common follow-up step: generate many responses per prompt from the current model, score them with a reward model or a checker, keep the best, and run SFT on those. Training on a stronger model's outputs, called <b>distillation</b>, is how many smaller open models are post-trained.</p></div>
+</section>
+
+<section>
+<h2>Who you are really talking to</h2>
+<p>This is the main idea of the SFT part of the lecture. An answer from a ChatGPT-style model is a <b>statistical simulation of a human labeler</b> following the company's labeling instructions. If your question, or something close to it, is in the dataset, you get something close to what that labeler wrote. If not, you get the model's imitation of how such a labeler would probably have answered, built from pretraining knowledge and the style learned in SFT.</p>
+<p class="key" style="--c:var(--blue)">It isn't a magical oracle. It's an imitation of a skilled person with instructions, running on compressed internet knowledge.</p>
+<p>That framing explains most of the quirks on the <a href="limits.html">next page</a>.</p>
+</section>
+</div></main>
+<nav class="nextprev pad" aria-label="Previous and next"><a class="p" href="post-training.html"><small>Previous</small><b>What post-training is</b></a><a class="n" href="limits.html"><small>Next</small><b>Hallucination and limits</b></a></nav>
+<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+</script>
+</body>
+</html>

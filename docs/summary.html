@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Putting it together | LLM Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top pad"><a class="brand" href="index.html">LLM Deep Dive</a><nav class="route" aria-label="Chapters"><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a><a href="summary.html" style="--c:var(--green)" aria-current="page"><i></i>Putting it together</a></nav></header>
+<div class="hero pad" style="--c:var(--green)">
+<h1>Putting it together</h1>
+<p class="lede">What happens when you press enter, the three mental models to keep, how to pick the right model, and a glossary.</p>
+<div class="stagebar"><i></i>Using the result</div>
+</div>
+<main class="pad"><div class="line" style="--c:var(--green)">
+<section>
+<h2>From keypress to answer</h2>
+<ol>
+<li>The app wraps your message, with any system prompt and earlier turns, in the model's <b>chat template</b>.</li>
+<li>The text becomes <b>tokens</b>, and the sequence ends with the start of an assistant turn.</li>
+<li>The model runs one forward pass and outputs a probability for every possible next token. One is <b>sampled</b>, at the chosen temperature, and appended.</li>
+<li>If it emits a tool token, the app runs the tool and pastes the result into the context.</li>
+<li>This repeats until it emits the <b>end-of-turn</b> token. A thinking model first spends many tokens reasoning, then gives the answer.</li>
+</ol>
+</section>
+
+<section>
+<h2>Three mental models</h2>
+<div class="cols">
+<div class="card" style="--c:var(--red)"><h4>Base model</h4><p>An internet document simulator: a lossy compression of the web that continues any text you give it.</p></div>
+<div class="card" style="--c:var(--blue)"><h4>SFT and RLHF model</h4><p>A simulation of a skilled labeler following the company's instructions, polished toward human preferences.</p></div>
+<div class="card" style="--c:var(--amber)"><h4>Thinking model</h4><p>The same, plus reasoning strategies discovered through reinforcement learning on checkable problems.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Pick the right setup</h2>
+<div class="scroll"><table>
+<thead><tr><th>Task</th><th>Use</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Common knowledge, writing, quick questions</td><td>A regular model</td><td>Fast; thinking adds little</td></tr>
+<tr><td>Hard maths, code, logic</td><td>A thinking model</td><td>Reinforcement learning taught it to reason at length</td></tr>
+<tr><td>Recent or niche facts</td><td>Search, or paste the source</td><td>Context beats vague recollection</td></tr>
+<tr><td>Arithmetic, counting, spelling</td><td>Ask it to use code</td><td>Limited computation per token; blind to letters</td></tr>
+<tr><td>Anything with consequences</td><td>Verify it yourself</td><td>Swiss cheese: holes in random places</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Where it's heading</h2>
+<ul>
+<li><b>Multimodal:</b> audio and images turned into tokens and handled in the same stream as text.</li>
+<li><b>Agents:</b> long-running tasks with people supervising, not one answer at a time.</li>
+<li><b>Computer use:</b> models operating a keyboard and mouse on your behalf.</li>
+<li><b>Learning after deployment:</b> today knowledge is fixed at training time and only the context window changes. Learning at test time is an open research problem.</li>
+</ul>
+<p>To keep up, the lecture suggests the LMArena leaderboard (with the caveat that it may be gamed), the AI News newsletter, and X. To run models: providers' own apps for proprietary models, hosted services such as Together AI for open-weight models, and LM Studio for smaller models on your own machine.</p>
+</section>
+
+<section class="wide">
+<h2>Glossary</h2>
+<div class="scroll"><table>
+<tbody>
+<tr><td><b>Token</b></td><td>The unit of text a model reads and writes; an integer ID into a vocabulary of about 100,000 entries.</td></tr>
+<tr><td><b>Logit</b></td><td>The raw score for a token before softmax turns all the scores into probabilities.</td></tr>
+<tr><td><b>Base model</b></td><td>The pretrained next-token predictor, before any post-training.</td></tr>
+<tr><td><b>Chat template</b></td><td>The special-token format that flattens a conversation into one sequence.</td></tr>
+<tr><td><b>SFT</b></td><td>Supervised fine-tuning: next-token training on example conversations, usually graded on assistant tokens only.</td></tr>
+<tr><td><b>Policy</b></td><td>The model viewed as a decision-maker: a distribution over responses given a prompt.</td></tr>
+<tr><td><b>Advantage</b></td><td>How much better a sample did than a baseline; it weights the policy-gradient update.</td></tr>
+<tr><td><b>Verifiable reward</b></td><td>A reward a program can check, such as a matching answer or passing tests.</td></tr>
+<tr><td><b>PPO / GRPO</b></td><td>Policy-gradient algorithms. GRPO uses each group of samples as its own baseline.</td></tr>
+<tr><td><b>Reward model</b></td><td>A network trained on human rankings to score responses; the grader in RLHF.</td></tr>
+<tr><td><b>KL penalty</b></td><td>A term that keeps the trained policy close to a reference model.</td></tr>
+<tr><td><b>DPO</b></td><td>Direct Preference Optimization: trains on preference pairs without a reward model or a reinforcement learning loop.</td></tr>
+<tr><td><b>LoRA / QLoRA</b></td><td>Frozen base weights plus small trainable low-rank matrices; QLoRA stores the base in 4-bit.</td></tr>
+<tr><td><b>Reward hacking</b></td><td>The policy exploiting flaws in the reward instead of doing the task.</td></tr>
+</tbody></table></div>
+</section>
+</div></main>
+<nav class="nextprev pad" aria-label="Previous and next"><a class="p" href="methods.html"><small>Previous</small><b>Which weights change</b></a><span></span></nav>
+<footer class="pad"><p>Source: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></footer>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('main'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
+</script>
+</body>
+</html>
