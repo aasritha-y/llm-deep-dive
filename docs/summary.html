@@ -6,8 +6,7 @@
 <title>Putting it together | LLM Deep Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,15 +14,17 @@
 <div class="hero"><div class="heroin">
 <h1>Putting it together</h1>
 <p class="lede">What happens when you press enter, the three mental models to keep, how to pick the right model, and a glossary.</p>
-<p class="meta">Using the result. Chapter 9 of 9, about 3 min read.</p>
+<p class="meta">Using the result. Chapter 8 of 8, about 2 min read.</p>
 </div></div>
 <div class="layout">
 <details class="side" open><summary>Contents</summary>
 <h2 class="sidehead">Chapters</h2>
-<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)" aria-current="page"><i></i>Putting it together</a></li></ol>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="summary.html" style="--c:var(--green)" aria-current="page"><i></i>Putting it together</a></li></ol>
 <nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#from-keypress-to-answer">From keypress to answer</a></li><li><a href="#three-mental-models">Three mental models</a></li><li><a href="#pick-the-right-setup">Pick the right setup</a></li><li><a href="#where-it-s-heading">Where it's heading</a></li><li><a href="#glossary">Glossary</a></li></ul></nav>
 </details>
 <article class="post">
+<section class="intro"><div class="inshort"><span class="tag">In short</span><p>When you press enter, your text goes into a chat template, becomes tokens, and the model writes its reply one token at a time. Pick the right kind of model for the job, and check its work.</p></div></section>
+
 <section>
 <h2 id="from-keypress-to-answer">From keypress to answer</h2>
 <ol>
@@ -81,32 +82,19 @@
 <div class="scroll"><table>
 <tbody>
 <tr><td><b>Token</b></td><td>The unit of text a model reads and writes; an integer ID into a vocabulary of about 100,000 entries.</td></tr>
-<tr><td><b>Logit</b></td><td>The raw score for a token before softmax turns all the scores into probabilities.</td></tr>
 <tr><td><b>Base model</b></td><td>The pretrained next-token predictor, before any post-training.</td></tr>
 <tr><td><b>Chat template</b></td><td>The special-token format that flattens a conversation into one sequence.</td></tr>
-<tr><td><b>SFT</b></td><td>Supervised fine-tuning: next-token training on example conversations, usually graded on assistant tokens only.</td></tr>
-<tr><td><b>Policy</b></td><td>The model viewed as a decision-maker: a distribution over responses given a prompt.</td></tr>
-<tr><td><b>Advantage</b></td><td>How much better a sample did than a baseline; it weights the policy-gradient update.</td></tr>
+<tr><td><b>SFT</b></td><td>Supervised fine-tuning: training on example conversations.</td></tr>
 <tr><td><b>Verifiable reward</b></td><td>A reward a program can check, such as a matching answer or passing tests.</td></tr>
-<tr><td><b>PPO / GRPO</b></td><td>Policy-gradient algorithms. GRPO uses each group of samples as its own baseline.</td></tr>
-<tr><td><b>Reward model</b></td><td>A network trained on human rankings to score responses; the grader in RLHF.</td></tr>
-<tr><td><b>KL penalty</b></td><td>A term that keeps the trained policy close to a reference model.</td></tr>
-<tr><td><b>DPO</b></td><td>Direct Preference Optimization: trains on preference pairs without a reward model or a reinforcement learning loop.</td></tr>
-<tr><td><b>LoRA / QLoRA</b></td><td>Frozen base weights plus small trainable low-rank matrices; QLoRA stores the base in 4-bit.</td></tr>
-<tr><td><b>Reward hacking</b></td><td>The policy exploiting flaws in the reward instead of doing the task.</td></tr>
+<tr><td><b>Scoring model</b></td><td>A model trained on people's rankings to guess which answer they would prefer.</td></tr>
 </tbody></table></div>
 </section>
-<nav class="nextprev" aria-label="Previous and next"><a class="p" href="methods.html"><small>Previous</small><b>Which weights change</b></a><span></span></nav>
+<nav class="nextprev" aria-label="Previous and next"><a class="p" href="rlhf.html"><small>Previous</small><b>RLHF and preferences</b></a><span></span></nav>
 </article>
 </div>
-<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025)</p></div></footer>
 <script>
 if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
-</script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
 </script>
 </body>
 </html>

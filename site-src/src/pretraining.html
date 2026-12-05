@@ -1,84 +1,83 @@
+<section class="intro"><div class="inshort"><span class="tag">In short</span><p>Collect and clean web text, cut it into tokens, then train a network to guess the next token, billions of times over. The result is a base model: a smart autocomplete for internet documents, not an assistant.</p></div><div class="terms"><span class="tag">Words you'll see</span><dl><div><dt>Token</dt><dd>A chunk of text from a fixed dictionary of about 100,000.</dd></div><div><dt>Parameters</dt><dd>The numbers training adjusts. They start random.</dd></div><div><dt>Context window</dt><dd>How much text the model can look at in one go.</dd></div><div><dt>Inference</dt><dd>Using the trained model to generate text.</dd></div></dl></div></section>
+
 <section>
-<h2>Data: a filtered slice of the internet</h2>
-<p>Datasets like FineWeb start from Common Crawl, a public archive of web pages, and filter it in stages: block-listed domains (spam, malware, adult content), text extraction from HTML, language filtering, deduplication and removal of personal information. In the lecture, the result is about <b>44 TB</b> of text, roughly <b>15 trillion tokens</b>.</p>
+<h2>Step 1: download and clean the internet</h2>
+<p>Pretraining starts by collecting a huge amount of text. Datasets such as FineWeb start from Common Crawl, a public archive of billions of web pages, then clean it in stages. Sites on block lists (spam, malware, adult content, violence and hate) are removed. The readable text is pulled out of the HTML.</p>
+<p>Pages that are mostly in other languages are dropped, which was FineWeb's choice. Duplicate pages are removed, often by comparing hashes of their text. Personal information such as addresses is stripped out.</p>
+<p>In the lecture, the result is about <b>44 TB</b> of text, roughly <b>15 trillion tokens</b>. That's big, but it would fit on a few hard drives.</p>
 <div class="fig"><h4>From crawl to training set</h4><div class="fun">
 <div style="width:100%;--k:4">Common Crawl: billions of raw web pages</div>
-<div style="width:86%;--k:7">Drop block-listed domains: spam, malware, adult</div>
+<div style="width:86%;--k:7">Drop block-listed domains: spam, malware, adult, hate</div>
 <div style="width:72%;--k:10">Extract readable text from HTML</div>
 <div style="width:60%;--k:13">Keep mostly-English pages</div>
 <div style="width:50%;--k:16">Remove duplicates</div>
 <div style="width:42%;--k:19">Remove personal information</div>
 <div style="width:34%;--k:26"><b>FineWeb: ~44 TB</b></div>
 </div><p class="cap">Widths show the narrowing, not to scale.</p></div>
-
 </section>
 
 <section>
-<h2>Tokens: text as a sequence of integers</h2>
-<p>Text is turned into bytes, and <b>byte pair encoding</b> (BPE) then repeatedly finds the most frequent adjacent pair of symbols and replaces it with a new symbol:</p>
-\[ (a,b)^{*} = \arg\max_{(a,b)} \operatorname{count}(a,b), \qquad ab \rightarrow \text{new token } V{+}1 \]
-<p>Each merge shortens the sequence by one symbol wherever the pair occurs, at the cost of one more vocabulary entry.</p>
-<div class="fig"><h4>Byte pair encoding, three merges</h4><div class="walk">
-<div><div class="toks"><span>a</span><span>a</span><span>a</span><span>b</span><span>d</span><span>a</span><span>a</span><span>a</span><span>b</span><span>a</span><span>c</span></div><em>start: 11 symbols</em></div>
-<div><div class="toks"><span class="t">Z</span><span>a</span><span>b</span><span>d</span><span class="t">Z</span><span>a</span><span>b</span><span>a</span><span>c</span></div><em>aa becomes Z: 9</em></div>
-<div><div class="toks"><span>Z</span><span class="t">Y</span><span>d</span><span>Z</span><span class="t">Y</span><span>a</span><span>c</span></div><em>ab becomes Y: 7</em></div>
-<div><div class="toks"><span class="t">X</span><span>d</span><span class="t">X</span><span>a</span><span>c</span></div><em>ZY becomes X: 5</em></div>
-</div><p class="cap">Sequence shrinks from 11 to 5 symbols, vocabulary grows by 3. Real tokenizers run this on bytes until the vocabulary hits its target size.</p></div>
-<p> GPT-4's tokenizer stops at <b>100,277</b> tokens. A token is usually a common word, a word piece, or a word with its leading space attached.</p>
-<div class="fig"><div class="toks"><span class="t">The</span><span class="t"> cat</span><span class="t"> sat</span><span class="t"> on</span><span class="t"> the</span><span class="t"> mat</span></div><p class="cap">Common words map to single tokens. Rarer words split into several pieces. Exact splits vary by tokenizer.</p></div>
-<div class="extra"><span class="tag">Beyond the lecture</span><h3>The vocabulary-size tradeoff</h3><p>A bigger vocabulary \(V\) means shorter sequences, so more text fits in the context window and each forward pass covers more content. It also means larger embedding and output matrices (each \(V \times d\)) and rarer, less-trained tokens.</p></div>
+<h2>Tokenization: turning text into symbols</h2>
+<p>A neural network reads a sequence of symbols from a fixed set. The question is which symbols to use.</p>
+<p>Text on a computer is ultimately bits, but using 0 and 1 as the symbols would make every sequence extremely long. The network can only look at a limited window at a time, and every symbol costs computation, so <b>sequence length is precious</b>. The trick is to trade a longer list of possible symbols for shorter sequences.</p>
+<ul>
+<li><b>Bytes first.</b> Group the bits into bytes: 256 possible symbols, and a sequence 8 times shorter.</li>
+<li><b>Then merge common patterns.</b> Byte pair encoding finds the pair of symbols that appears most often next to each other and gives it a new symbol of its own. It repeats this many times. A token doesn't have to be a whole word: a chunk like "ell", which appears in hello, yell and dwell, can become one token.</li>
+<li><b>Stop at a target size.</b> GPT-4's tokenizer stops at <b>100,277</b> tokens. Think of it as a dictionary from common chunks of text to ID numbers.</li>
+</ul>
+<div class="fig"><h4>A real example in Tiktokenizer</h4>
+<img class="shot" src="images/tiktokenizer-strawberrys.png" alt="Tiktokenizer with the cl100k_base tokenizer: the sentence 'i like to eat strawberrys in spain' becomes 11 tokens, shown as coloured chunks, with the token IDs 72, 1093, 311, 8343, 31107, 65, 618, 1065, 304, 993, 467" loading="lazy">
+<p class="cap">"i like to eat strawberrys in spain" becomes 11 tokens with GPT-4's tokenizer (cl100k_base). Common words like " like", " to" and " eat" are one token each, leading space included. The misspelled "strawberrys" splits into four pieces (" straw", "b", "err", "ys"), and lowercase "spain" into two (" sp", "ain"). The numbers are the token IDs the model actually sees. Try it yourself at <a href="https://tiktokenizer.vercel.app">tiktokenizer.vercel.app</a>.</p></div>
 </section>
 
 <section>
-<h2>The objective: guess the next token</h2>
-<p>The network reads a window of tokens \(x_1,\dots,x_t\) and outputs a score (logit) \(z_i\) for every token in the vocabulary. Softmax turns the scores into probabilities:</p>
-<div class="fig"><h4>One training step at one position</h4><div class="flow">
-<div class="node"><b>Context</b><small>The cat sat on the</small></div><span class="arr"></span>
-<div class="node f" style="--c:var(--red)"><b>Transformer</b><small>same layers for every token</small></div><span class="arr"></span>
-<div class="node"><b>Probabilities</b><small>mat 0.42, floor 0.21, sofa 0.15, ...</small></div><span class="arr"></span>
-<div class="node" style="--c:var(--red)"><b>Loss</b><small>true next token "mat": -ln 0.42 = 0.87</small></div>
-</div><p class="cap">The gradient of that loss nudges every weight. Probabilities are illustrative.</p></div>
-
-\[ p_\theta(i \mid x_{\le t}) = \frac{e^{z_i}}{\sum_{j=1}^{V} e^{z_j}} \]
-<p>Training minimises the <b>cross-entropy</b>, the negative log-probability of the token that actually came next, averaged over every position in every training sequence:</p>
-\[ \mathcal{L}(\theta) = -\frac{1}{T}\sum_{t=1}^{T} \log p_\theta(x_{t+1} \mid x_{\le t}) \]
-<p>If the model gives the correct next token probability 0.25, that position contributes \(-\ln 0.25 \approx 1.39\) to the loss. Gradient descent nudges the billions of parameters so that the true next tokens become a little more likely, across trillions of examples.</p>
-<p>The network is a <b>transformer</b>: a fixed mathematical expression with no memory beyond the window. Every token passes through the same stack of layers, so the computation per token is fixed. This matters later, on the <a href="limits.html">limits page</a>.</p>
-<div class="extra"><span class="tag">Beyond the lecture</span><h3>Inside a transformer block</h3><p>Each layer does two things to every token's vector. <b>Attention</b> lets each position gather information from earlier positions:</p>
-\[ \operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right)V \]
-<p>Here \(Q, K, V\) are learned projections of the token vectors, and \(M\) is a causal mask that blocks attention to future tokens. Then an <b>MLP</b> (two linear layers with a nonlinearity) transforms each position on its own. Both add their output back to a running "residual stream", with layer normalisation keeping the scale stable.</p>
-<div class="fig"><h4>Decoder-only transformer</h4><div class="flow v">
-<div class="node"><b>Token IDs</b></div><span class="arr"></span>
-<div class="node"><b>Embedding</b><small>ID to vector</small></div><span class="arr"></span>
-<div class="node f" style="--c:var(--red)"><b>Block, repeated N times</b><small>LayerNorm, attention, add to residual</small><small>LayerNorm, MLP, add to residual</small></div><span class="arr"></span>
-<div class="node"><b>Final norm and output head</b><small>vector to V logits</small></div><span class="arr"></span>
-<div class="node"><b>Softmax</b><small>probabilities for the next token</small></div>
-</div></div>
-<div class="fig"><h4>Attention weights with a causal mask</h4><div class="heat">
-<span class="h"></span><span class="h">The</span><span class="h">cat</span><span class="h">sat</span><span class="h">on</span><span class="h">the</span><span class="h">mat</span>
-<span class="r">The</span><span style="background:color-mix(in srgb,#6b97ea 100%,#faf9f7);color:#fff">100</span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="r">cat</span><span style="background:color-mix(in srgb,#6b97ea 40%,#faf9f7);color:#3a3d42">40</span><span style="background:color-mix(in srgb,#6b97ea 60%,#faf9f7);color:#fff">60</span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="r">sat</span><span style="background:color-mix(in srgb,#6b97ea 10%,#faf9f7);color:#3a3d42">10</span><span style="background:color-mix(in srgb,#6b97ea 70%,#faf9f7);color:#fff">70</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span class="x"></span><span class="x"></span><span class="x"></span><span class="r">on</span><span style="background:color-mix(in srgb,#6b97ea 6%,#faf9f7);color:#3a3d42">5</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span style="background:color-mix(in srgb,#6b97ea 55%,#faf9f7);color:#fff">55</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span class="x"></span><span class="x"></span><span class="r">the</span><span style="background:color-mix(in srgb,#6b97ea 6%,#faf9f7);color:#3a3d42">5</span><span style="background:color-mix(in srgb,#6b97ea 10%,#faf9f7);color:#3a3d42">10</span><span style="background:color-mix(in srgb,#6b97ea 15%,#faf9f7);color:#3a3d42">15</span><span style="background:color-mix(in srgb,#6b97ea 40%,#faf9f7);color:#3a3d42">40</span><span style="background:color-mix(in srgb,#6b97ea 30%,#faf9f7);color:#3a3d42">30</span><span class="x"></span><span class="r">mat</span><span style="background:color-mix(in srgb,#6b97ea 6%,#faf9f7);color:#3a3d42">3</span><span style="background:color-mix(in srgb,#6b97ea 35%,#faf9f7);color:#3a3d42">35</span><span style="background:color-mix(in srgb,#6b97ea 25%,#faf9f7);color:#3a3d42">25</span><span style="background:color-mix(in srgb,#6b97ea 7%,#faf9f7);color:#3a3d42">7</span><span style="background:color-mix(in srgb,#6b97ea 20%,#faf9f7);color:#3a3d42">20</span><span style="background:color-mix(in srgb,#6b97ea 10%,#faf9f7);color:#3a3d42">10</span>
-</div><p class="cap">Each row is a query token and shows how much it attends to each earlier token (rows sum to 100). Hatched cells are future tokens, masked out. Values are illustrative.</p></div>
-</div>
+<h2>Step 2: train the network</h2>
+<p>Now the cleaned, tokenized text is used to set the network's <b>parameters</b> (its weights): billions of numbers, which start out random.</p>
+<div class="fig"><h4>Layers of a neural network</h4>
+<img class="shot" src="images/neural-network-layers.png" alt="A neural network: an input vector feeds an input layer, then two hidden layers where every node connects to every node in the next layer, then an output layer that produces a distribution" loading="lazy">
+<p class="cap">The general shape: numbers go in on the left, pass through layers of connected nodes, and a prediction comes out on the right. Every line is a weight that training adjusts. This picture shows a small generic network that predicts one smooth curve; an LLM is vastly bigger, and its output layer instead gives one probability for each of its roughly 100,000 tokens.</p></div>
+<ol>
+<li><b>Input:</b> a window of tokens taken from the training text. Its maximum size is the <b>context length</b>.</li>
+<li><b>Vectors:</b> each token is turned into a list of numbers.</li>
+<li><b>The network:</b> the numbers flow through layers of matrix multiplications and a final softmax step, which turns raw scores into probabilities.</li>
+<li><b>Output:</b> a probability for every token in the vocabulary being the next one. With random weights, the guesses are random.</li>
+<li><b>Correct it:</b> compare the guess with the token that really came next. <b>Backpropagation</b> works out, for every weight, which direction makes the right token a little more likely, and every weight is nudged that way.</li>
+</ol>
+<p>Repeat this across the whole dataset, many times, and the guesses get good. The network inside is a <b>transformer</b>, but the lecture treats it as a black box, and so does this guide. What matters later is that it does a fixed amount of work for every token it produces.</p>
+<p>Pretraining is done once, takes months on thousands of GPUs, and produces the finished parameters.</p>
 </section>
 
 <section>
-<h2>Inference: sampling, and temperature</h2>
-<p>Generating text means running the network, sampling one token from \(p_\theta\), appending it, and repeating. Because each step samples, the same prompt can produce different answers. <b>Temperature</b> \(T\) divides the logits before the softmax:</p>
-\[ p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}} \]
-<div class="fig"><h4>Same logits [2, 1, 0], three temperatures</h4><div class="grp"><div><h5>T = 0.5, sharper</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:87%"></span><em>0.87</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:12%"></span><em>0.12</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:2%"></span><em>0.02</em></div></div></div><div><h5>T = 1</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:67%"></span><em>0.67</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:24%"></span><em>0.24</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:9%"></span><em>0.09</em></div></div></div><div><h5>T = 2, flatter</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:51%"></span><em>0.51</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:31%"></span><em>0.31</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:19%"></span><em>0.19</em></div></div></div></div>
-<p class="cap">Lower temperature concentrates probability on the top token. As \(T \to 0\) sampling becomes greedy, always picking the most likely token.</p></div>
-<div class="extra"><span class="tag">Beyond the lecture</span><p><b>KV cache:</b> when generating, the keys and values of earlier tokens don't change, so they're stored and reused. Each new token then needs one pass for just that position, instead of reprocessing the whole sequence.</p></div>
+<h2>Step 3: inference</h2>
+<ul>
+<li>Inference is using the model: you give it text, and its fixed parameters predict the next token.</li>
+<li>One token is <b>picked at random</b> by those probabilities, added to the text, and the loop repeats. That randomness is why the same prompt can give different answers.</li>
+<li><b>Temperature</b> sets how adventurous the pick is: low almost always takes the top token, high spreads the chances more evenly.</li>
+</ul>
+<div class="fig"><h4>The same three candidate tokens at three temperatures</h4><div class="grp"><div><h5>Low temperature (0.5)</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:87%"></span><em>87%</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:12%"></span><em>12%</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:2%"></span><em>2%</em></div></div></div><div><h5>Normal (1)</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:67%"></span><em>67%</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:24%"></span><em>24%</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:9%"></span><em>9%</em></div></div></div><div><h5>High temperature (2)</h5><div class="bars"><div class="bar" style="--c:var(--red)"><b>Token A</b><span style="width:51%"></span><em>51%</em></div><div class="bar" style="--c:var(--red)"><b>Token B</b><span style="width:31%"></span><em>31%</em></div><div class="bar" style="--c:var(--red)"><b>Token C</b><span style="width:19%"></span><em>19%</em></div></div></div></div><p class="cap">Lower temperature concentrates the chances on the top token.</p></div>
+<p>How much text the model can look at once is its <b>context window</b>: 1,024 tokens for GPT-2, and from about 100,000 to over a million for current models.</p>
 </section>
 
 <section class="wide">
-<h2>The base model: a document simulator</h2>
-<p style="max-width:760px">After pretraining you have a <b>base model</b>. It continues text in the style of internet documents, so a question may get more questions back. It can recite text it saw many times, invent plausible facts with confidence, and learn patterns from examples in the prompt (in-context learning). With a prompt laid out as a chat, it will even play an assistant. Karpathy describes the parameters as a lossy compression of the internet.</p>
-<div class="scroll" style="max-width:760px"><table>
+<h2>The base model</h2>
+<p>The result of pretraining is a <b>base model</b>. Some companies release them publicly: Meta's Llama 3.1 has 405 billion parameters trained on about 15 trillion tokens, and its weights are free to download. The lecture uses Hyperbolic, a hosting service, to chat with the Llama 3.1 base model.</p>
+<div class="scroll"><table>
 <thead><tr><th></th><th class="n">GPT-2 (2019)</th><th class="n">Llama 3.1 (2024)</th></tr></thead>
 <tbody>
 <tr><td>Parameters</td><td class="n">1.6 billion</td><td class="n">405 billion</td></tr>
 <tr><td>Training tokens</td><td class="n">~100 billion</td><td class="n">~15 trillion</td></tr>
 <tr><td>Context window</td><td class="n">1,024</td><td class="n">128,000</td></tr>
 </tbody></table></div>
-<p class="key" style="--c:var(--red);max-width:760px">A base model knows a great deal but has no idea it should answer you. Post-training fixes that.</p>
+<h3>Why you can't just use it</h3>
+<p>A base model is an <b>autocomplete for internet documents</b>. It treats your question as the start of a document and continues it.</p>
+<div class="fig"><pre class="chat"><b>Prompt:</b>     What is 2 + 2?
+<b>Base model:</b> What is 2 + 2? Is it 4, or 22? How would you know? In this lesson we explore...</pre><p class="cap">Illustrative. It continues the text instead of answering it.</p></div>
+<h3>Why it's still valuable</h3>
+<ul>
+<li><b>It holds a lot of knowledge.</b> The parameters are a lossy compression of the internet, a kind of recollection of it.</li>
+<li><b>But it recalls what was common, not what is true.</b> Text seen many times is remembered well; rare facts come out vague or invented.</li>
+<li><b>It learns from the prompt.</b> Show it a few examples, such as English words with their Korean translations, and it continues the pattern. This is <b>in-context learning</b>: no weights change, the pattern just sits in the context window.</li>
+<li><b>Clever prompts can make it act like an assistant.</b> Write the prompt as a chat between a person and a helpful AI, and it will play the AI's part.</li>
+</ul>
+<p class="key">A base model knows a great deal but has no idea it should answer you. Post-training fixes that.</p>
 </section>

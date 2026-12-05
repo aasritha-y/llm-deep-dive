@@ -6,8 +6,7 @@
 <title>LLM Deep Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,15 +14,17 @@
 <div class="hero"><div class="heroin">
 <h1>How ChatGPT-style models are trained</h1>
 <p class="lede">A study guide to Andrej Karpathy's lecture Deep Dive into LLMs like ChatGPT, with most of the depth spent on post-training: how a raw text predictor becomes an assistant.</p>
-<p class="meta">The whole route. Chapter 1 of 9, about 2 min read.</p>
+<p class="meta">The whole route. Chapter 1 of 8, about 2 min read.</p>
 </div></div>
 <div class="layout">
 <details class="side" open><summary>Contents</summary>
 <h2 class="sidehead">Chapters</h2>
-<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)" aria-current="page"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="methods.html" style="--c:var(--blue)"><i></i>Which weights change</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
-<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#the-route">The route</a></li><li><a href="#the-whole-story-in-one-paragraph">The whole story in one paragraph</a></li><li><a href="#where-the-effort-goes">Where the effort goes</a></li><li><a href="#how-to-read-this-guide">How to read this guide</a></li></ul></nav>
+<ol class="chapters"><li><a href="index.html" style="--c:var(--ink)" aria-current="page"><i></i>Overview</a></li><li><a href="pretraining.html" style="--c:var(--red)"><i></i>Pretraining</a></li><li><a href="post-training.html" style="--c:var(--blue)"><i></i>What post-training is</a></li><li><a href="sft.html" style="--c:var(--blue)"><i></i>Supervised fine-tuning</a></li><li><a href="limits.html" style="--c:var(--blue)"><i></i>Hallucination and limits</a></li><li><a href="rl.html" style="--c:var(--amber)"><i></i>Reinforcement learning</a></li><li><a href="rlhf.html" style="--c:var(--amber)"><i></i>RLHF and preferences</a></li><li><a href="summary.html" style="--c:var(--green)"><i></i>Putting it together</a></li></ol>
+<nav class="onpage" aria-label="On this page"><h2 class="sidehead">On this page</h2><ul><li><a href="#the-route">The route</a></li><li><a href="#the-whole-story-in-one-paragraph">The whole story in one paragraph</a></li><li><a href="#where-the-effort-goes">Where the effort goes</a></li></ul></nav>
 </details>
 <article class="post">
+<section class="intro"><div class="inshort"><span class="tag">In short</span><p>A ChatGPT-style model is made in two big stages. First it reads a huge chunk of the internet and learns to guess the next word. That gives a <b>base model</b>: it knows a lot, but it only autocompletes text. Then <b>post-training</b> teaches it to act like an assistant, first by copying example conversations, then by practising on problems and learning what people prefer.</p></div><div class="terms"><span class="tag">Words you'll see</span><dl><div><dt>Token</dt><dd>A chunk of text, often a word or part of a word. Models read and write tokens, not letters.</dd></div><div><dt>Parameters</dt><dd>The billions of numbers inside the model that training adjusts. Also called weights.</dd></div><div><dt>Base model</dt><dd>The model after pretraining: a smart autocomplete, not yet an assistant.</dd></div><div><dt>Post-training</dt><dd>Everything done after pretraining to turn it into an assistant.</dd></div></dl></div></section>
+
 <section class="wide">
 <h2 id="the-route">The route</h2>
 <div class="fig"><h4>The whole pipeline</h4><div class="flow">
@@ -38,18 +39,18 @@
 <div class="map">
 <a href="pretraining.html" style="--c:var(--red)"><i></i><b>Pretraining in brief</b><span>Web data, tokens, the next-token loss, sampling and temperature, and what a base model is.</span></a>
 <a href="post-training.html" style="--c:var(--blue)"><i></i><b>What post-training is</b><span>Post-training vs fine-tuning, the usual pipeline, and what post-training can and cannot change.</span></a>
-<a href="sft.html" style="--c:var(--blue)"><i></i><b>Supervised fine-tuning</b><span>Conversation datasets, chat templates and special tokens, loss masking, and "who you are really talking to".</span></a>
+<a href="sft.html" style="--c:var(--blue)"><i></i><b>Supervised fine-tuning</b><span>Conversation datasets, chat templates and special tokens, and "who you are really talking to".</span></a>
 <a href="limits.html" style="--c:var(--blue)"><i></i><b>Hallucination, tools and blind spots</b><span>Why models make things up, the two fixes, no persistent self, tokens to think, spelling, jagged intelligence.</span></a>
-<a href="rl.html" style="--c:var(--amber)"><i></i><b>Reinforcement learning</b><span>Practice on checkable problems, the policy gradient, GRPO, where the answers come from, DeepSeek-R1 and AlphaGo.</span></a>
-<a href="rlhf.html" style="--c:var(--amber)"><i></i><b>RLHF, reward models and DPO</b><span>Preference data, the Bradley-Terry loss, the KL penalty, reward hacking, and training without a reward model.</span></a>
-<a href="methods.html" style="--c:var(--blue)"><i></i><b>Which weights change</b><span>Full fine-tuning vs LoRA and QLoRA, layer by layer, memory cost, and forgetting.</span></a>
+<a href="rl.html" style="--c:var(--amber)"><i></i><b>Reinforcement learning</b><span>Practice on checkable problems, how the update works, where the answers come from, DeepSeek-R1 and AlphaGo.</span></a>
+<a href="rlhf.html" style="--c:var(--amber)"><i></i><b>Learning from people's preferences</b><span>How people's rankings train a judge, and why the model eventually learns to fool it.</span></a>
 <a href="summary.html" style="--c:var(--green)"><i></i><b>Putting it together</b><span>From keypress to answer, three mental models, choosing a model, what is next, glossary.</span></a>
 </div>
 </section>
 
 <section>
 <h2 id="the-whole-story-in-one-paragraph">The whole story in one paragraph</h2>
-<p><b>Pretraining</b> teaches a transformer to predict the next token across a large part of the internet. The result, a <b>base model</b>, is a document simulator: it continues text, but it isn't an assistant. <b>Post-training</b> reshapes it. <b>Supervised fine-tuning</b> trains it on example conversations until it imitates a helpful assistant. <b>Reinforcement learning</b> lets it practise on problems with checkable answers until it finds reasoning strategies that work, which is where "thinking" models come from. <b>RLHF</b> tunes it toward what people prefer on open-ended tasks that have no answer key.</p>
+<p><b>Pretraining</b> teaches a neural network to predict the next token across a large part of the internet. The result, a <b>base model</b>, is a document simulator: it continues text, but it isn't an assistant. <b>Post-training</b> reshapes it.</p>
+<p><b>Supervised fine-tuning</b> trains it on example conversations until it imitates a helpful assistant. <b>Reinforcement learning</b> lets it practise on problems with checkable answers until it finds reasoning strategies that work, which is where "thinking" models come from. <b>RLHF</b> tunes it toward what people prefer on open-ended tasks that have no answer key.</p>
 </section>
 
 <section class="wide">
@@ -65,23 +66,12 @@
 <p class="cap" style="font-size:14px;color:var(--mute)">Shares are qualitative. Labs don't publish exact splits, and the split varies by model.</p>
 </section>
 
-<section>
-<h2 id="how-to-read-this-guide">How to read this guide</h2>
-<p>It's written for readers who already know what a neural network, a gradient and a loss function are. Each page explains the idea in plain words first, then gives the formula. The formulas are stated, not derived.</p>
-<div class="extra"><span class="tag">Beyond the lecture</span><p>Boxes like this add material the video doesn't cover, such as DPO, GRPO, LoRA and loss masking, so you can tell which parts are Karpathy's and which are added context.</p></div>
-<p>The pretraining page is deliberately short. Start with <a href="post-training.html">What post-training is</a> if you already know how base models are trained.</p>
-</section>
 <nav class="nextprev" aria-label="Previous and next"><span></span><a class="n" href="pretraining.html"><small>Next</small><b>Pretraining</b></a></nav>
 </article>
 </div>
-<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025)</p></div></footer>
 <script>
 if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
-</script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}):setTimeout(go,50);go()});
 </script>
 </body>
 </html>

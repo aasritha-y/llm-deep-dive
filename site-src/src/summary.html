@@ -1,3 +1,5 @@
+<section class="intro"><div class="inshort"><span class="tag">In short</span><p>When you press enter, your text goes into a chat template, becomes tokens, and the model writes its reply one token at a time. Pick the right kind of model for the job, and check its work.</p></div></section>
+
 <section>
 <h2>From keypress to answer</h2>
 <ol>
@@ -55,18 +57,10 @@
 <div class="scroll"><table>
 <tbody>
 <tr><td><b>Token</b></td><td>The unit of text a model reads and writes; an integer ID into a vocabulary of about 100,000 entries.</td></tr>
-<tr><td><b>Logit</b></td><td>The raw score for a token before softmax turns all the scores into probabilities.</td></tr>
 <tr><td><b>Base model</b></td><td>The pretrained next-token predictor, before any post-training.</td></tr>
 <tr><td><b>Chat template</b></td><td>The special-token format that flattens a conversation into one sequence.</td></tr>
-<tr><td><b>SFT</b></td><td>Supervised fine-tuning: next-token training on example conversations, usually graded on assistant tokens only.</td></tr>
-<tr><td><b>Policy</b></td><td>The model viewed as a decision-maker: a distribution over responses given a prompt.</td></tr>
-<tr><td><b>Advantage</b></td><td>How much better a sample did than a baseline; it weights the policy-gradient update.</td></tr>
+<tr><td><b>SFT</b></td><td>Supervised fine-tuning: training on example conversations.</td></tr>
 <tr><td><b>Verifiable reward</b></td><td>A reward a program can check, such as a matching answer or passing tests.</td></tr>
-<tr><td><b>PPO / GRPO</b></td><td>Policy-gradient algorithms. GRPO uses each group of samples as its own baseline.</td></tr>
-<tr><td><b>Reward model</b></td><td>A network trained on human rankings to score responses; the grader in RLHF.</td></tr>
-<tr><td><b>KL penalty</b></td><td>A term that keeps the trained policy close to a reference model.</td></tr>
-<tr><td><b>DPO</b></td><td>Direct Preference Optimization: trains on preference pairs without a reward model or a reinforcement learning loop.</td></tr>
-<tr><td><b>LoRA / QLoRA</b></td><td>Frozen base weights plus small trainable low-rank matrices; QLoRA stores the base in 4-bit.</td></tr>
-<tr><td><b>Reward hacking</b></td><td>The policy exploiting flaws in the reward instead of doing the task.</td></tr>
+<tr><td><b>Scoring model</b></td><td>A model trained on people's rankings to guess which answer they would prefer.</td></tr>
 </tbody></table></div>
 </section>

@@ -1,22 +1,35 @@
+<section class="intro"><div class="inshort"><span class="tag">In short</span><p>The model copies confident answers, so it makes things up when it doesn't know. The fixes: teach it to say "I don't know", and give it tools such as search. It also thinks a fixed amount per token and can't see individual letters, so it trips on maths and spelling.</p></div><div class="terms"><span class="tag">Words you'll see</span><dl><div><dt>Hallucination</dt><dd>A confident answer that is made up.</dd></div><div><dt>Tool use</dt><dd>The model asking the app to run something, such as a search, and reading the result.</dd></div><div><dt>Context window</dt><dd>The text in front of the model right now: its working memory.</dd></div><div><dt>Swiss cheese</dt><dd>Strong almost everywhere, with holes in random places.</dd></div></dl></div></section>
+
 <section>
 <h2>Why models hallucinate</h2>
-<p>In the SFT data, questions like "Who is Tom Cruise?" get confident, correct answers. The model learns the <i>style</i>: questions about people get a confident biography. Ask about someone it has never seen, and it produces a biography in the same confident style, statistically plausible and made up. Nothing in SFT taught it that "I don't know" was an option.</p>
-<div class="fig"><h4>Learning the style, not the boundary</h4><div class="sbs">
-<div><h5>In the training data</h5><div class="out"><b>User:</b> Who is Tom Cruise?<br><b>Assistant:</b> <mark class="ok">Tom Cruise is an American actor known for Top Gun and Mission: Impossible...</mark></div></div>
-<div><h5>At test time, an unknown name</h5><div class="out"><b>User:</b> Who is Orson Kovacs?<br><b>Assistant:</b> <mark>Orson Kovacs is an American author and science-fiction writer known for...</mark></div></div>
-</div><p class="cap">Same confident shape, invented content. The name on the right is made up.</p></div>
+<p>In the SFT data, questions like "Who is Tom Cruise?" get confident, correct answers. The model learns the <i>style</i>: questions about people get a confident biography. Ask about someone it has never seen, and it produces a biography in the same confident style, statistically plausible and made up. Nothing in SFT taught it that "I don't know" was an option: the training conversations always answer, so saying "I don't know" is a pattern it has never seen.</p>
+<div class="fig"><h4>Learning the style, not the boundary</h4><pre class="chat"><span class="c"># In the training data</span>
+<b>User:</b> Who is Tom Cruise?
+<b>Assistant:</b> Tom Cruise is an American actor known for Top Gun and Mission: Impossible...
+
+<span class="c"># At test time, an unknown name</span>
+<b>User:</b> Who is Orson Kovacs?
+<b>Assistant:</b> Orson Kovacs is an American author and science-fiction writer known for...</pre><p class="cap">Same confident shape, invented content. The second name is made up.</p></div>
+<p>The lecture shows this live with Falcon-7B-Instruct, an older open model that confidently invents a biography for a name that doesn't exist.</p>
+<div class="take"><span class="tag">Takeaway</span><p><b>How do you trust it?</b> Ask about something that hasn't happened yet, like the winner of an election in 2028, and the model has no data on it. It can still write a confident answer, assembled from whatever patterns dominated its training text, so a bias in the data can come out sounding like fact.</p>
+<p>On its own, the model has no internet access: it only shuffles tokens based on what it saw in training. It can only check facts when it's given a tool such as web search (Fix 2 below).</p></div>
 
 </section>
 
 <section>
 <h2>Fix 1: teach it to say "I don't know"</h2>
 <p>The lecture describes the approach in Meta's Llama 3 paper. The model probably already has an internal signal for "I'm unsure"; it just isn't connected to saying so. To connect it:</p>
-<div class="steps">
-<div style="--c:var(--blue)"><b>Probe</b><span>Take a document, generate factual questions and answers about it.</span></div>
-<div style="--c:var(--blue)"><b>Interrogate</b><span>Ask the model each question several times and check its answers against the truth.</span></div>
-<div style="--c:var(--blue)"><b>Find gaps</b><span>Where it is consistently wrong, it doesn't know the answer.</span></div>
-<div style="--c:var(--blue)"><b>Train</b><span>Add SFT examples where the correct response to those questions is "I'm sorry, I don't know."</span></div>
-</div>
+<div class="fig"><pre class="chat"><span class="c"># 1. Ask the same question several times</span>
+<b>User:</b> Who is Orson Kovacs?
+<b>Assistant:</b> Orson Kovacs is an American science-fiction author, best known for...
+<b>Assistant:</b> Orson Kovacs was a Hungarian-born chess grandmaster who...
+<b>Assistant:</b> Orson Kovacs is a detective in a 1990s television series...
+
+<span class="c"># 2. Check against the truth: three confident answers, all different, all wrong. It doesn't know.</span>
+
+<span class="c"># 3. Add this to the training data</span>
+<b>User:</b> Who is Orson Kovacs?
+<b>Assistant:</b> I'm sorry, I don't know who that is.</pre><p class="cap">Illustrative. The name is made up.</p></div>
 <p>A modest number of such examples is enough for the model to learn to route its own uncertainty into a refusal.</p>
 </section>
 
@@ -32,13 +45,14 @@
 
 <div class="cols">
 <div class="card" style="--c:var(--grey)"><h4>Knowledge in the parameters</h4><p>A vague recollection, like something you read a month ago. Reliable for things seen often in training, shaky for rare ones.</p></div>
-<div class="card" style="--c:var(--blue)"><h4>Knowledge in the context window</h4><p>Working memory: directly available to every attention layer. This is why pasting a document into the chat beats asking from memory.</p></div>
+<div class="card" style="--c:var(--blue)"><h4>Knowledge in the context window</h4><p>Working memory: directly visible to the model while it writes. This is why pasting a document into the chat beats asking from memory.</p></div>
 </div>
 </section>
 
 <section>
 <h2>No persistent self</h2>
-<p>Each conversation starts from a blank context. The model has no ongoing identity. Ask "who are you?" and it answers with whatever its training data or system prompt says. Without that, it may produce the most common answer on the internet, which is often "I'm ChatGPT, made by OpenAI", even for unrelated models. Developers hard-code identity in two ways: SFT conversations about who the model is, and a hidden system message at the start of every chat.</p>
+<p>Each conversation starts from a blank context. The model has no ongoing identity. Ask "who are you?" and it answers with whatever its training data or system prompt says.</p>
+<p>Without that, it may produce the most common answer on the internet, which is often "I'm ChatGPT, made by OpenAI", even for unrelated models. Developers hard-code identity in two ways: SFT conversations about who the model is, and a hidden system message at the start of every chat.</p>
 </section>
 
 <section>
@@ -65,7 +79,6 @@
 <div class="card" style="--c:var(--green)"><h4>Better training answer</h4><p>"The oranges cost 2 × $2 = $4. That leaves $13 − $4 = $9 for the apples. $9 ÷ 3 = $3. The answer is $3."</p><p style="color:var(--mute)">Each step is small, and later tokens can attend to earlier results.</p></div>
 </div>
 <p>This has a direct consequence for SFT data: labelers' answers should reason before concluding. Better still, for arithmetic, the model should <b>use code</b>, because a program does exact arithmetic and mental maths in tokens doesn't.</p>
-<div class="extra"><span class="tag">Beyond the lecture</span><p>A forward pass costs roughly \(2N\) floating-point operations per token for a model with \(N\) parameters. That's huge, but the same for every token: easy or hard, the model gets the same budget. Chain-of-thought buys more total computation by spending more tokens.</p></div>
 </section>
 
 <section>
