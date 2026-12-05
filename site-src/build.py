@@ -24,11 +24,8 @@ PAGES = [
      "Reinforcement learning on checkable problems",
      "The model practises on problems with known answers and is pushed toward whatever reasoning got there. This is where thinking models come from."),
     ("rlhf", "RLHF and preferences", "var(--amber)", "Stage 2c: learning from preferences",
-     "RLHF, reward models and DPO",
-     "For tasks with no answer key, such as jokes or summaries, people rank answers, a reward model learns their taste, and the model is tuned against it."),
-    ("methods", "Which weights change", "var(--blue)", "Under the hood",
-     "Which weights change: full fine-tuning, LoRA and friends",
-     "Every post-training stage updates weights. This page covers how many and which ones, and what that costs in memory and in forgetting."),
+     "Learning from people's preferences",
+     "For tasks with no answer key, such as jokes or summaries, people rank answers, a second model learns their taste, and the main model is trained to please it."),
     ("summary", "Putting it together", "var(--green)", "Using the result",
      "Putting it together",
      "What happens when you press enter, the three mental models to keep, how to pick the right model, and a glossary."),
@@ -42,8 +39,7 @@ HEAD = """<!DOCTYPE html>
 <title>{title}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -65,14 +61,9 @@ HEAD = """<!DOCTYPE html>
 TAIL = """<nav class="nextprev" aria-label="Previous and next">{prev}{next}</nav>
 </article>
 </div>
-<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025). A study summary, not a transcript. Boxes marked "Beyond the lecture" add material the video does not cover. Check the video for exact figures and wording.</p></div></footer>
+<footer><div class="footin"><p>Based on Andrej Karpathy's lecture <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (YouTube, 2025)</p></div></footer>
 <script>
 if(matchMedia('(max-width:999px)').matches)document.querySelector('.side').removeAttribute('open');
-</script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{{const go=()=>window.renderMathInElement?renderMathInElement(document.querySelector('.post'),{{delimiters:[{{left:'\\\\[',right:'\\\\]',display:true}},{{left:'\\\\(',right:'\\\\)',display:false}}],throwOnError:false}}):setTimeout(go,50);go()}});
 </script>
 </body>
 </html>
@@ -127,4 +118,6 @@ for i, (key, short, c, stage, h1, lede) in enumerate(PAGES):
     print("wrote", key)
 
 shutil.copy(HERE / "style.css", OUT / "style.css")
+if (HERE / "images").is_dir():
+    shutil.copytree(HERE / "images", OUT / "images", dirs_exist_ok=True)
 print("copied style.css")
